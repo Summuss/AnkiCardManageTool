@@ -1,0 +1,6 @@
+/* Minimal base styles — design system added later if needed */
+body {
+  margin: 0;
+  font-family: sans-serif;
+  padding: 1rem;
+}

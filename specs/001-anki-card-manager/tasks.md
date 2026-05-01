@@ -26,13 +26,13 @@ independently.
 
 **Purpose**: Create the top-level project skeleton (backend, frontend, MongoDB container).
 
-- [ ] T001 Create top-level layout: `backend/`, `frontend/`, `docker-compose.yml` at repo root
-- [ ] T002 Write `docker-compose.yml` at repo root with a single MongoDB 7 service exposing port 27017 and using a named volume for data persistence
-- [ ] T003 [P] Initialize backend Maven project at `backend/pom.xml` with Spring Boot 3.x parent and dependencies: `spring-boot-starter-web`, `spring-boot-starter-data-mongodb`, `spring-boot-starter-thymeleaf`, `spring-boot-starter-validation`, JDK 17 source/target
-- [ ] T004 [P] Create Spring Boot main class at `backend/src/main/java/com/ankitool/AnkitoolApplication.java` with `@SpringBootApplication`
-- [ ] T005 [P] Create `backend/src/main/resources/application.yml` with `spring.data.mongodb.uri=mongodb://localhost:27017/ankitool` and `server.port=8080`
-- [ ] T006 [P] Initialize frontend React project at `frontend/` using Vite (`npm create vite@latest frontend -- --template react`); install `react-router-dom`
-- [ ] T007 [P] Set Vite dev server port to 3000 in `frontend/vite.config.js`
+- [x] T001 Create top-level layout: `backend/`, `frontend/`, `docker-compose.yml` at repo root
+- [x] T002 Write `docker-compose.yml` at repo root with a single MongoDB 7 service exposing port 27017 and using a named volume for data persistence
+- [x] T003 [P] Initialize backend Maven project at `backend/pom.xml` with Spring Boot 3.x parent and dependencies: `spring-boot-starter-web`, `spring-boot-starter-data-mongodb`, `spring-boot-starter-thymeleaf`, `spring-boot-starter-validation`, JDK 17 source/target
+- [x] T004 [P] Create Spring Boot main class at `backend/src/main/java/com/ankitool/AnkitoolApplication.java` with `@SpringBootApplication`
+- [x] T005 [P] Create `backend/src/main/resources/application.yml` with `spring.data.mongodb.uri=mongodb://localhost:27017/ankitool` and `server.port=8080`
+- [x] T006 [P] Initialize frontend React project at `frontend/` using Vite (`npm create vite@latest frontend -- --template react`); install `react-router-dom`
+- [x] T007 [P] Set Vite dev server port to 3000 in `frontend/vite.config.js`
 
 ---
 
