@@ -96,3 +96,36 @@ for local development. Data persisted in a named volume.
 
 **Rationale**: Personal tool running on localhost — auth adds no security value and complicates
 the dev setup. The `application.yml` connection string is `mongodb://localhost:27017/ankitool`.
+
+---
+
+## 7. Backend Unit Testing Strategy
+
+**Decision**: Unit-test `CardService` using JUnit 5 + Mockito. `CardRepository` is mocked with
+`@Mock`; no Spring context or running MongoDB is required. Tests use `@ExtendWith(MockitoExtension.class)`.
+
+**Scope**: `CardServiceTest` covers:
+- `list(empty)` — returns all cards using `findAll()`, verified via `assertThat` on a Stream result
+- `list(type)` — delegates to `findAllByType(type)`, verifies correct repo method called
+- `get(existingId)` — returns the card; uses `Optional.of(card)` stub
+- `get(missingId)` — throws `CardNotFoundException`; verifies via `assertThrows`
+- `create(card)` — verifies `save()` called with the card; `createdAt`/`updatedAt` populated
+- `update(existingId, incoming)` — merges fields and calls `save()`; verifies updated fields
+- `update(missingId, incoming)` — throws `CardNotFoundException`
+- `delete(existingId)` — calls `deleteById(id)`
+- `delete(missingId)` — throws `CardNotFoundException`
+
+**Dependency**: `spring-boot-starter-test` (test scope) is included in every Spring Boot project
+by default — provides JUnit 5, Mockito, and AssertJ; no extra `pom.xml` entries needed.
+
+**Stream compliance (Principle I)**: Assertions over collections in tests MUST also use
+AssertJ's fluent API (`assertThat(result).containsExactly(...)`) or Stream-based checks
+rather than indexed access loops.
+
+**Alternatives considered**:
+- Spring Boot integration tests (`@SpringBootTest` + embedded MongoDB): More realistic but
+  slow to spin up for a personal tool with simple service logic. Kept in reserve for future
+  if regression risk increases; not required for v1.
+- Testing controllers directly (`@WebMvcTest`): Useful for HTTP layer but adds complexity;
+  the API contract is simple enough that service unit tests provide sufficient coverage.
+  Out of scope for now.
