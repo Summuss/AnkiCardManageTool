@@ -94,15 +94,15 @@ filtering by General. Edit the content, verify persistence. Delete it.
 
 ### Backend — US2
 
-- [ ] T026 [US2] Create `GeneralCard` class at `backend/src/main/java/com/ankitool/model/GeneralCard.java` extending `Card`, annotated `@TypeAlias("general")`, with field `content` (`@NotBlank String`)
-- [ ] T027 [US2] Add `@JsonSubTypes.Type(value = GeneralCard.class, name = "GENERAL")` to the parent `Card` class so Jackson can deserialize incoming POST/PUT bodies based on the `type` field
+- [x] T026 [US2] Create `GeneralCard` class at `backend/src/main/java/com/ankitool/model/GeneralCard.java` extending `Card`, annotated `@TypeAlias("general")`, with field `content` (`@NotBlank String`)
+- [x] T027 [US2] Add `@JsonSubTypes.Type(value = GeneralCard.class, name = "GENERAL")` to the parent `Card` class so Jackson can deserialize incoming POST/PUT bodies based on the `type` field
 
 ### Frontend — US2
 
-- [ ] T028 [P] [US2] Create `GeneralForm` component at `frontend/src/components/GeneralForm.jsx` — single textarea for the `content` field (required); accepts `initialValue` and `onSubmit` props; full comments
-- [ ] T029 [US2] Update `CardFormPage` at `frontend/src/pages/CardFormPage.jsx` to add a card type selector (only visible in create mode; disabled / hidden in edit mode since type is immutable) and dispatch to `<VocabularyForm>` or `<GeneralForm>` based on the selected/loaded type; update the header comment to explain the type-dispatch logic
-- [ ] T030 [US2] Update the type filter dropdown in `frontend/src/pages/CardListPage.jsx` to include "All", "Vocabulary", "General" options
-- [ ] T031 [US2] Update `CardListItem` at `frontend/src/components/CardListItem.jsx` to render a content snippet (first ~80 chars) for general cards in addition to the spelling for vocabulary cards
+- [x] T028 [P] [US2] Create `GeneralForm` component at `frontend/src/components/GeneralForm.jsx` — single textarea for the `content` field (required); accepts `initialValue` and `onSubmit` props; full comments
+- [x] T029 [US2] Update `CardFormPage` at `frontend/src/pages/CardFormPage.jsx` to add a card type selector (only visible in create mode; disabled / hidden in edit mode since type is immutable) and dispatch to `<VocabularyForm>` or `<GeneralForm>` based on the selected/loaded type; update the header comment to explain the type-dispatch logic
+- [x] T030 [US2] Update the type filter dropdown in `frontend/src/pages/CardListPage.jsx` to include "All", "Vocabulary", "General" options
+- [x] T031 [US2] Update `CardListItem` at `frontend/src/components/CardListItem.jsx` to render a content snippet (first ~80 chars) for general cards in addition to the spelling for vocabulary cards
 
 **Checkpoint**: US1 + US2 both work — vocabulary and general cards both fully manageable via the web UI.
 

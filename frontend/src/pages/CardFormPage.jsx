@@ -6,17 +6,23 @@
 //   useParams() reads :id from the URL so we never need to pass mode as a prop.
 //
 // Data flow:
-//   Create mode: VocabularyForm starts empty; submit calls api.createCard, then navigates to /.
-//   Edit mode:   useEffect fetches the card; VocabularyForm is pre-filled; submit calls
-//                api.updateCard, then navigates to /.
+//   Create mode: user picks a type; the matching form starts empty; submit calls api.createCard.
+//   Edit mode:   useEffect fetches the card; the type is read from the card and the matching
+//                form is pre-filled; submit calls api.updateCard.
+//   In both cases, after save the user is sent back to /.
 //
-// Note: type selection will be added in T029 (US2). For now this page always
-// renders VocabularyForm. In edit mode the type is already fixed on the card.
+// Type-dispatch logic (added in T029, US2):
+//   A `cardType` state variable tracks which form to show.
+//   In create mode: a dropdown lets the user choose the type before filling the form.
+//   In edit mode:   the type is fixed by the loaded card; the dropdown is hidden because
+//                   changing a card's type would require delete + recreate (per data model spec).
+//   The `selectedForm` variable maps the current type to the correct form component.
 
 import { useState, useEffect } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { getCard, createCard, updateCard, deleteCard } from '../services/api'
 import VocabularyForm from '../components/VocabularyForm'
+import GeneralForm from '../components/GeneralForm'
 
 function CardFormPage() {
 
@@ -26,20 +32,26 @@ function CardFormPage() {
   // useNavigate gives us a function to go back to the list page after an action
   const navigate = useNavigate()
 
-  // card holds the fetched card data in edit mode, or null in create mode.
-  // VocabularyForm receives this as initialValue once it's loaded.
+  // card holds the fetched card data in edit mode, or null in create mode
   const [card, setCard] = useState(null)
 
+  // cardType tracks the selected type so we know which form component to render.
+  // In create mode the user can change this; in edit mode it comes from the loaded card.
+  const [cardType, setCardType] = useState('VOCABULARY')
+
   // In edit mode, fetch the existing card so we can pre-fill the form fields.
-  // The effect depends on `id` — if the user navigates from one edit URL to another
-  // (rare but possible), the effect re-runs and loads the new card.
+  // We also sync cardType to the loaded card's type so the correct form renders.
   useEffect(() => {
     if (id) {
-      getCard(id).then(setCard)
+      getCard(id).then(data => {
+        setCard(data)
+        // Lock the form to the card's existing type
+        setCardType(data.type)
+      })
     }
   }, [id])
 
-  // handleSubmit is passed to VocabularyForm as the onSubmit prop.
+  // handleSubmit is passed to whichever form is rendered as the onSubmit prop.
   // The form calls it with the assembled data object; we decide create vs update here.
   async function handleSubmit(formData) {
     if (id) {
@@ -63,9 +75,19 @@ function CardFormPage() {
   }
 
   // In edit mode we wait for the card to load before showing the form so that
-  // VocabularyForm receives the correct initialValue (not an empty object).
+  // the form receives the correct initialValue (not an empty object).
   if (id && !card) {
     return <p>Loading card…</p>
+  }
+
+  // Map the current card type to the matching form component and pass initialValue.
+  // In create mode initialValue is {} (empty form). In edit mode it is the loaded card.
+  const initialValue = card ?? {}
+  let formComponent
+  if (cardType === 'GENERAL') {
+    formComponent = <GeneralForm initialValue={initialValue} onSubmit={handleSubmit} />
+  } else {
+    formComponent = <VocabularyForm initialValue={initialValue} onSubmit={handleSubmit} />
   }
 
   return (
@@ -73,12 +95,23 @@ function CardFormPage() {
       {/* Title reflects current mode */}
       <h1>{id ? 'Edit Card' : 'New Card'}</h1>
 
-      {/* VocabularyForm handles all field input and calls handleSubmit on save.
-          T029 (US2) will add a card-type selector here for create mode. */}
-      <VocabularyForm
-        initialValue={card ?? {}}
-        onSubmit={handleSubmit}
-      />
+      {/* Type selector — only shown in create mode.
+          In edit mode the type is immutable; the user must delete and recreate
+          the card if a type change is needed (per data model spec). */}
+      {!id && (
+        <div style={{ marginBottom: '1rem' }}>
+          <label>
+            Card type:{' '}
+            <select value={cardType} onChange={e => setCardType(e.target.value)}>
+              <option value="VOCABULARY">Vocabulary</option>
+              <option value="GENERAL">General</option>
+            </select>
+          </label>
+        </div>
+      )}
+
+      {/* Render the form matching the selected or loaded type */}
+      {formComponent}
 
       {/* Action buttons below the form */}
       <div style={{ marginTop: '1rem', display: 'flex', gap: '0.75rem' }}>

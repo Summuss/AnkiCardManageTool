@@ -20,8 +20,7 @@ function CardListPage() {
   // cards — the array of card objects currently displayed in the list
   const [cards, setCards] = useState([])
 
-  // filter — the currently selected card type string ("" = all, "VOCABULARY", etc.)
-  // US2 (T030) will add a "GENERAL" option to the dropdown.
+  // filter — the currently selected card type string ("" = all, "VOCABULARY", "GENERAL")
   const [filter, setFilter] = useState('')
 
   // useNavigate returns a function we call to change the current URL
@@ -51,7 +50,7 @@ function CardListPage() {
           <select value={filter} onChange={e => setFilter(e.target.value)}>
             <option value="">All</option>
             <option value="VOCABULARY">Vocabulary</option>
-            {/* General option added in T030 (US2) */}
+            <option value="GENERAL">General</option>
           </select>
         </label>
 
