@@ -1,0 +1,47 @@
+// api.js — centralises all HTTP calls to the Spring Boot backend.
+// Every function uses fetch() and returns the parsed JSON response.
+// Import these helpers in page components instead of writing fetch() calls inline.
+// Base URL: http://localhost:8080/api/cards (backend running locally)
+
+const BASE_URL = 'http://localhost:8080/api/cards';
+
+// Fetch all cards. Pass a type string ("VOCABULARY" or "GENERAL") to filter,
+// or call with no argument to get every card regardless of type.
+export async function listCards(type) {
+    const url = type ? `${BASE_URL}?type=${type}` : BASE_URL;
+    const response = await fetch(url);
+    return response.json();
+}
+
+// Fetch one card by its MongoDB document ID.
+export async function getCard(id) {
+    const response = await fetch(`${BASE_URL}/${id}`);
+    return response.json();
+}
+
+// Create a new card. payload must include a "type" field so the backend
+// can deserialize it into the correct subclass (VocabularyCard or GeneralCard).
+export async function createCard(payload) {
+    const response = await fetch(BASE_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+    });
+    return response.json();
+}
+
+// Replace an existing card's data. id is the MongoDB document ID.
+export async function updateCard(id, payload) {
+    const response = await fetch(`${BASE_URL}/${id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+    });
+    return response.json();
+}
+
+// Delete a card permanently. The backend returns 204 No Content so there is
+// nothing to parse — this function returns undefined on success.
+export async function deleteCard(id) {
+    await fetch(`${BASE_URL}/${id}`, { method: 'DELETE' });
+}

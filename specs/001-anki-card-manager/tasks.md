@@ -42,13 +42,13 @@ independently.
 
 **⚠️ CRITICAL**: No user story work can begin until this phase is complete.
 
-- [ ] T008 Create `CardType` enum at `backend/src/main/java/com/ankitool/model/CardType.java` with values `VOCABULARY`, `GENERAL`
-- [ ] T009 Create abstract `Card` base class at `backend/src/main/java/com/ankitool/model/Card.java` annotated `@Document(collection = "cards")` with fields `id` (`@Id String`), `type` (`CardType`, indexed via `@Indexed`), `createdAt` (`Instant`), `updatedAt` (`Instant`); use Jackson `@JsonTypeInfo(use = NAME, include = EXISTING_PROPERTY, property = "type", visible = true)` and `@JsonSubTypes` placeholders (subtypes added in US1/US2 tasks)
-- [ ] T010 Create `CardRepository` interface at `backend/src/main/java/com/ankitool/repository/CardRepository.java` extending `MongoRepository<Card, String>` with `List<Card> findAllByType(CardType type)`
-- [ ] T011 Create global CORS config at `backend/src/main/java/com/ankitool/config/CorsConfig.java` implementing `WebMvcConfigurer.addCorsMappings`: `/api/**` → allow `http://localhost:3000`; `/render/**` → allow `http://localhost:3000` and `null` (Anki webview)
-- [ ] T012 [P] Create frontend API service module at `frontend/src/services/api.js` exporting helper functions `listCards(type?)`, `getCard(id)`, `createCard(payload)`, `updateCard(id, payload)`, `deleteCard(id)` — each wraps `fetch('http://localhost:8080/api/cards…')` and returns parsed JSON; include a top-of-file comment explaining the module's purpose for a React newcomer
-- [ ] T013 [P] Set up React Router in `frontend/src/App.jsx` with three routes: `/` → `CardListPage`, `/cards/new` → `CardFormPage`, `/cards/:id/edit` → `CardFormPage`; add header comment explaining routing strategy
-- [ ] T014 [P] Replace default Vite landing styles in `frontend/src/index.css` with minimal base styles (font, body padding) — no design system
+- [x] T008 Create `CardType` enum at `backend/src/main/java/com/ankitool/model/CardType.java` with values `VOCABULARY`, `GENERAL`
+- [x] T009 Create abstract `Card` base class at `backend/src/main/java/com/ankitool/model/Card.java` annotated `@Document(collection = "cards")` with fields `id` (`@Id String`), `type` (`CardType`, indexed via `@Indexed`), `createdAt` (`Instant`), `updatedAt` (`Instant`); use Jackson `@JsonTypeInfo(use = NAME, include = EXISTING_PROPERTY, property = "type", visible = true)` and `@JsonSubTypes` placeholders (subtypes added in US1/US2 tasks)
+- [x] T010 Create `CardRepository` interface at `backend/src/main/java/com/ankitool/repository/CardRepository.java` extending `MongoRepository<Card, String>` with `List<Card> findAllByType(CardType type)`
+- [x] T011 Create global CORS config at `backend/src/main/java/com/ankitool/config/CorsConfig.java` implementing `WebMvcConfigurer.addCorsMappings`: `/api/**` → allow `http://localhost:3000`; `/render/**` → allow `http://localhost:3000` and `null` (Anki webview)
+- [x] T012 [P] Create frontend API service module at `frontend/src/services/api.js` exporting helper functions `listCards(type?)`, `getCard(id)`, `createCard(payload)`, `updateCard(id, payload)`, `deleteCard(id)` — each wraps `fetch('http://localhost:8080/api/cards…')` and returns parsed JSON; include a top-of-file comment explaining the module's purpose for a React newcomer
+- [x] T013 [P] Set up React Router in `frontend/src/App.jsx` with three routes: `/` → `CardListPage`, `/cards/new` → `CardFormPage`, `/cards/:id/edit` → `CardFormPage`; add header comment explaining routing strategy
+- [x] T014 [P] Replace default Vite landing styles in `frontend/src/index.css` with minimal base styles (font, body padding) — no design system
 
 **Checkpoint**: Foundation ready. User stories may now proceed.
 
