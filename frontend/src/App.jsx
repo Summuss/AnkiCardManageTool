@@ -7,8 +7,7 @@
 //   /cards/new      → CardFormPage in create mode (no :id param)
 //   /cards/:id/edit → CardFormPage in edit mode (card id comes from URL)
 //
-// Page implementations arrive in Phase 3 (US1). This file only needs updating
-// in T025 to verify the mounts are correct once the pages are real.
+// Page implementations are complete (US1). Routing verified in T025.
 import { BrowserRouter, Routes, Route } from 'react-router-dom'
 import CardListPage from './pages/CardListPage'
 import CardFormPage from './pages/CardFormPage'

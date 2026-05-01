@@ -19,7 +19,8 @@ import java.time.Instant;
     visible = true
 )
 @JsonSubTypes({
-    // @JsonSubTypes.Type entries added in T015 (VocabularyCard) and T027 (GeneralCard)
+    @JsonSubTypes.Type(value = VocabularyCard.class, name = "VOCABULARY")
+    // GeneralCard added in T027 (US2)
 })
 public abstract class Card {
 

@@ -3,7 +3,7 @@
 // Import these helpers in page components instead of writing fetch() calls inline.
 // Base URL: http://localhost:8080/api/cards (backend running locally)
 
-const BASE_URL = 'http://localhost:8080/api/cards';
+const BASE_URL = 'http://192.168.3.3:8080/api/cards';
 
 // Fetch all cards. Pass a type string ("VOCABULARY" or "GENERAL") to filter,
 // or call with no argument to get every card regardless of type.
