@@ -26,32 +26,30 @@ function GeneralForm({ initialValue = {}, onSubmit }) {
   }
 
   return (
-    <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', maxWidth: '480px' }}>
+    <form className="form-stack" onSubmit={handleSubmit}>
 
       {/* Content field — required; the only field on a general card */}
-      <label>
-        Content *
+      <label className="field-label">
+        <span className="field-label__text">Content *</span>
         {/* textarea lets the user write multi-line notes */}
         <textarea
+          className="field-control"
           value={content}
           onChange={e => setContent(e.target.value)}
           required
           rows={6}
-          style={{ display: 'block', width: '100%', marginTop: '0.25rem' }}
         />
       </label>
 
       {/* Tags — chip combobox for attaching zero or more tags to this card.
           TagInput fetches existing suggestions on mount and lets the user create new tags. */}
-      <label>
-        Tags
-        <div style={{ marginTop: '0.25rem' }}>
-          <TagInput tags={tags} onChange={setTags} />
-        </div>
+      <label className="field-label">
+        <span className="field-label__text">Tags</span>
+        <TagInput tags={tags} onChange={setTags} />
       </label>
 
       {/* Save button submits the form */}
-      <button type="submit">Save</button>
+      <button className="primary-button" type="submit">Save</button>
     </form>
   )
 }

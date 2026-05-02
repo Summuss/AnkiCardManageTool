@@ -91,22 +91,11 @@ function TagInput({ tags = [], onChange }) {
   }
 
   return (
-    <div ref={dropdownRef} style={{ position: 'relative' }}>
+    <div className="tag-input" ref={dropdownRef}>
 
       {/* Chips + input field in a flex wrap container */}
       <div
-        style={{
-          display: 'flex',
-          flexWrap: 'wrap',
-          gap: '0.3rem',
-          padding: '0.4rem',
-          border: '1px solid #ccc',
-          borderRadius: '4px',
-          minHeight: '38px',
-          alignItems: 'center',
-          background: '#fff',
-          cursor: 'text',
-        }}
+        className="tag-input__box"
         onClick={() => { setIsOpen(true) }}
       >
 
@@ -114,32 +103,15 @@ function TagInput({ tags = [], onChange }) {
         {tags.map((tag, i) => (
           <span
             key={tag}
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '0.25rem',
-              background: '#d0e8ff',
-              borderRadius: '12px',
-              padding: '2px 8px',
-              fontSize: '0.8rem',
-              fontWeight: 'bold',
-            }}
+            className="tag-chip"
           >
             {tag}
             {/* Remove button — clicking calls removeTag for this index */}
             <button
+              className="tag-input__remove"
               type="button"
               onClick={e => { e.stopPropagation(); removeTag(i) }}
               aria-label={`Remove tag ${tag}`}
-              style={{
-                background: 'none',
-                border: 'none',
-                cursor: 'pointer',
-                padding: '0 2px',
-                lineHeight: 1,
-                fontSize: '0.8rem',
-                color: '#555',
-              }}
             >
               ✕
             </button>
@@ -148,6 +120,7 @@ function TagInput({ tags = [], onChange }) {
 
         {/* Text input for typing a new tag or filtering suggestions */}
         <input
+          className="tag-input__input"
           value={inputValue}
           onChange={e => {
             setInputValue(e.target.value)
@@ -156,43 +129,20 @@ function TagInput({ tags = [], onChange }) {
           onFocus={() => setIsOpen(true)}
           onKeyDown={handleKeyDown}
           placeholder={tags.length === 0 ? 'Add tags…' : ''}
-          style={{
-            border: 'none',
-            outline: 'none',
-            flexGrow: 1,
-            minWidth: '80px',
-            fontSize: '0.9rem',
-          }}
         />
       </div>
 
       {/* Dropdown suggestion list — only rendered when isOpen and there is something to show */}
       {isOpen && (suggestions.length > 0 || showCreate) && (
         <ul
-          style={{
-            position: 'absolute',
-            top: '100%',
-            left: 0,
-            right: 0,
-            background: '#fff',
-            border: '1px solid #ccc',
-            borderRadius: '4px',
-            margin: '2px 0 0',
-            padding: 0,
-            listStyle: 'none',
-            zIndex: 10,
-            maxHeight: '180px',
-            overflowY: 'auto',
-          }}
+          className="tag-input__dropdown"
         >
           {/* Existing tag suggestions filtered by what the user has typed */}
           {suggestions.map(tag => (
             <li
+              className="tag-input__option"
               key={tag}
               onMouseDown={e => { e.preventDefault(); addTag(tag) }}
-              style={{ padding: '6px 10px', cursor: 'pointer' }}
-              onMouseEnter={e => e.currentTarget.style.background = '#f0f0f0'}
-              onMouseLeave={e => e.currentTarget.style.background = ''}
             >
               {tag}
             </li>
@@ -201,15 +151,8 @@ function TagInput({ tags = [], onChange }) {
           {/* "Add '<value>'" entry appears when the typed value has no exact match */}
           {showCreate && (
             <li
+              className="tag-input__option tag-input__option--create"
               onMouseDown={e => { e.preventDefault(); addTag(inputValue) }}
-              style={{
-                padding: '6px 10px',
-                cursor: 'pointer',
-                fontStyle: 'italic',
-                color: '#555',
-              }}
-              onMouseEnter={e => e.currentTarget.style.background = '#f0f0f0'}
-              onMouseLeave={e => e.currentTarget.style.background = ''}
             >
               Add &ldquo;{inputValue.trim()}&rdquo;
             </li>

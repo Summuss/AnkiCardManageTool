@@ -77,7 +77,7 @@ function CardFormPage() {
   // In edit mode we wait for the card to load before showing the form so that
   // the form receives the correct initialValue (not an empty object).
   if (id && !card) {
-    return <p>Loading card…</p>
+    return <p className="loading-state">Loading card…</p>
   }
 
   // Map the current card type to the matching form component and pass initialValue.
@@ -91,18 +91,20 @@ function CardFormPage() {
   }
 
   return (
-    <div>
+    <main className="app-page app-page--form">
       {/* Title reflects current mode */}
-      <h1>{id ? 'Edit Card' : 'New Card'}</h1>
+      <header className="page-header">
+        <h1 className="page-title">{id ? 'Edit Card' : 'New Card'}</h1>
+      </header>
 
       {/* Type selector — only shown in create mode.
           In edit mode the type is immutable; the user must delete and recreate
           the card if a type change is needed (per data model spec). */}
       {!id && (
-        <div style={{ marginBottom: '1rem' }}>
-          <label>
-            Card type:{' '}
-            <select value={cardType} onChange={e => setCardType(e.target.value)}>
+        <div className="form-stack form-type-selector">
+          <label className="field-label">
+            <span className="field-label__text">Card type</span>
+            <select className="field-control" value={cardType} onChange={e => setCardType(e.target.value)}>
               <option value="VOCABULARY">Vocabulary</option>
               <option value="GENERAL">General</option>
             </select>
@@ -114,7 +116,7 @@ function CardFormPage() {
       {formComponent}
 
       {/* Action buttons below the form */}
-      <div style={{ marginTop: '1rem', display: 'flex', gap: '0.75rem' }}>
+      <div className="form-actions">
 
         {/* Cancel goes back to the list without saving */}
         <button onClick={() => navigate('/')}>Cancel</button>
@@ -122,12 +124,12 @@ function CardFormPage() {
         {/* Delete is only shown in edit mode — type is immutable so we delete+recreate
             if the user needs to change a card's type (per the data model spec). */}
         {id && (
-          <button onClick={handleDelete} style={{ color: 'red' }}>
+          <button className="danger-button" onClick={handleDelete}>
             Delete Card
           </button>
         )}
       </div>
-    </div>
+    </main>
   )
 }
 

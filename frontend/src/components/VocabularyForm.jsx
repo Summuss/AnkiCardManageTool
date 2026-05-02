@@ -84,92 +84,90 @@ function VocabularyForm({ initialValue = {}, onSubmit }) {
   return (
     // Each input is "controlled": its value always reflects state, and every
     // keystroke calls the matching setter so React stays in sync with what the user types.
-    <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', maxWidth: '480px' }}>
+    <form className="form-stack" onSubmit={handleSubmit}>
 
       {/* spelling is required — the backend returns 400 if blank */}
-      <label>
-        Spelling (required)
+      <label className="field-label">
+        <span className="field-label__text">Spelling (required)</span>
         <input
+          className="field-control"
           value={spelling}
           onChange={e => setSpelling(e.target.value)}
           required
-          style={{ display: 'block', width: '100%' }}
         />
       </label>
 
       {/* reading — hiragana or katakana pronunciation */}
-      <label>
-        Reading
+      <label className="field-label">
+        <span className="field-label__text">Reading</span>
         <input
+          className="field-control"
           value={reading}
           onChange={e => setReading(e.target.value)}
-          style={{ display: 'block', width: '100%' }}
         />
       </label>
 
       {/* pitchAccent — optional pitch-accent pattern number */}
-      <label>
-        Pitch Accent
+      <label className="field-label">
+        <span className="field-label__text">Pitch Accent</span>
         <input
+          className="field-control"
           value={pitchAccent}
           onChange={e => setPitchAccent(e.target.value)}
-          style={{ display: 'block', width: '100%' }}
         />
       </label>
 
       {/* definition — a single text input, not a textarea.
           One definition per card is the enforced data model (FR-001).
           Create separate cards for words with multiple meanings. */}
-      <label>
-        Definition (required)
+      <label className="field-label">
+        <span className="field-label__text">Definition (required)</span>
         <input
+          className="field-control"
           value={definition}
           onChange={e => setDefinition(e.target.value)}
           required
-          style={{ display: 'block', width: '100%' }}
         />
       </label>
 
       {/* examples — user types one example sentence per line */}
-      <label>
-        Examples (one per line)
+      <label className="field-label">
+        <span className="field-label__text">Examples (one per line)</span>
         <textarea
+          className="field-control"
           value={examplesText}
           onChange={e => setExamplesText(e.target.value)}
           rows={4}
-          style={{ display: 'block', width: '100%' }}
         />
       </label>
 
       {/* Tags — chip combobox for attaching zero or more tags to this card.
           TagInput fetches existing suggestions on mount and lets the user create new tags. */}
-      <label>
-        Tags
-        <div style={{ marginTop: '0.25rem' }}>
-          <TagInput tags={tags} onChange={setTags} />
-        </div>
+      <label className="field-label">
+        <span className="field-label__text">Tags</span>
+        <TagInput tags={tags} onChange={setTags} />
       </label>
 
       {/* Regenerate audio button — only shown when the loaded card has missing audio.
           Clicking calls the regenerate-audio API and updates hasMissingAudio from the response.
           The button is hidden in create mode (no id) because there is no card to regenerate for yet. */}
       {hasMissingAudio && initialValue.id && (
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+        <div className="regen-row">
           <button
+            className="warning-button"
             type="button"
             onClick={handleRegenerateAudio}
-            style={{ background: '#e6a817', border: 'none', borderRadius: '4px', padding: '6px 12px', cursor: 'pointer' }}
           >
             ⚠ Regenerate audio
           </button>
           {/* Status feedback — shown while the request is in flight and after completion. */}
           {regenStatus && (
-            <span style={{ fontSize: '0.85rem', color: '#555' }}>{regenStatus}</span>
+            <span className="regen-status">{regenStatus}</span>
           )}
         </div>
       )}
 
-      <button type="submit">Save</button>
+      <button className="primary-button" type="submit">Save</button>
     </form>
   )
 }

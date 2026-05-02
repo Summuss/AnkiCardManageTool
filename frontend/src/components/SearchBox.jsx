@@ -33,18 +33,12 @@ function SearchBox({ onChange }) {
 
   return (
     <input
+      className="field-control search-input"
       type="search"
       value={rawValue}
       onChange={e => setRawValue(e.target.value)}
       placeholder="Search cards…"
       aria-label="Search cards"
-      style={{
-        padding: '0.4rem 0.6rem',
-        border: '1px solid #ccc',
-        borderRadius: '4px',
-        fontSize: '0.9rem',
-        width: '220px',
-      }}
     />
   )
 }

@@ -337,26 +337,26 @@ scroll, all controls reachable with one thumb on mobile.
 
 ### Implementation for User Story 5
 
-- [ ] T046 [US5] Populate `frontend/src/styles/tokens.css` with CSS custom properties for:
+- [X] T046 [US5] Populate `frontend/src/styles/tokens.css` with CSS custom properties for:
   typography scale (`--font-size-sm/base/lg/xl`, `--font-family-base`), spacing scale
   (`--space-1` … `--space-8` in a 4 px rhythm), colour palette (background, surface,
   primary, danger, text-primary, text-muted, border), border radius (`--radius-sm/md/lg`),
   shadows (`--shadow-sm/md`), and breakpoints documented as comments
   (`/* @media (min-width: 768px) */`). Comment the rationale for the 4 px rhythm.
-- [ ] T047 [US5] Update `frontend/src/index.css` to import `./styles/tokens.css`, define
+- [X] T047 [US5] Update `frontend/src/index.css` to import `./styles/tokens.css`, define
   the base body styles using the tokens, normalise box-sizing, and add a mobile-first
   `@media (min-width: 768px)` block where layouts widen. Keep selectors low-specificity.
-- [ ] T048 [P] [US5] Restyle `frontend/src/pages/CardListPage.jsx` (and its colocated CSS
+- [X] T048 [P] [US5] Restyle `frontend/src/pages/CardListPage.jsx` (and its colocated CSS
   if any) — list as a grid that becomes single-column under 768 px, list items as cards
   with `--shadow-sm` and `--radius-md`, search/filter row stacks vertically on mobile.
-- [ ] T049 [P] [US5] Restyle `frontend/src/pages/CardFormPage.jsx` and the form components
+- [X] T049 [P] [US5] Restyle `frontend/src/pages/CardFormPage.jsx` and the form components
   (`VocabularyForm.jsx`, `GeneralForm.jsx`, `TagInput.jsx`) — labelled inputs with at
   least 44 px tap targets, full-width on mobile, max-width container on desktop, primary
   action button uses token colours.
-- [ ] T050 [P] [US5] Restyle `frontend/src/components/CardListItem.jsx` chip pills + audio
+- [X] T050 [P] [US5] Restyle `frontend/src/components/CardListItem.jsx` chip pills + audio
   warning badge so they scale legibly at mobile widths and remain tappable (the chip
   remove "✕" must be ≥ 44 × 44 px on ≤ 480 px viewports).
-- [ ] T051 [US5] Audit each page in DevTools at 320 px, 375 px, 768 px, 1440 px viewports;
+- [X] T051 [US5] Audit each page in DevTools at 320 px, 375 px, 768 px, 1440 px viewports;
   fix any horizontal-scroll occurrence and verify hover-only affordances have
   press/focus equivalents (FR-027). Document the audit results in a short comment block
   at the bottom of `frontend/src/index.css`.

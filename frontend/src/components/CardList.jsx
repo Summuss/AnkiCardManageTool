@@ -10,12 +10,12 @@ function CardList({ cards, onSelect }) {
 
   // Show an empty-state message instead of a blank space so the user knows why nothing appears.
   if (!cards.length) {
-    return <p style={{ color: '#666' }}>No cards found. Click "New Card" to create one.</p>
+    return <p className="empty-state">No cards found. Click "New Card" to create one.</p>
   }
 
   return (
     // Wrap all rows in a container; the border-top gives the list a visual top edge.
-    <div style={{ borderTop: '1px solid #e0e0e0', marginTop: '1rem' }}>
+    <div className="card-list">
       {/* Map each card to a row component.
           key must be unique per item so React can track additions, removals, and reorders. */}
       {cards.map(card => (

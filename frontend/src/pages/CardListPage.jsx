@@ -49,19 +49,21 @@ function CardListPage() {
   }
 
   return (
-    <div>
-      <h1>Anki Card Manager</h1>
+    <main className="app-page">
+      <header className="page-header">
+        <h1 className="page-title">Anki Card Manager</h1>
+      </header>
 
       {/* Controls row: search box + type filter + new-card button */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', flexWrap: 'wrap', marginBottom: '0.5rem' }}>
+      <div className="list-toolbar">
 
         {/* SearchBox is debounced — it calls handleSearch 200 ms after the user stops typing */}
         <SearchBox onChange={handleSearch} />
 
         {/* Type filter — changing this triggers useEffect to re-fetch */}
-        <label>
-          Type:{' '}
-          <select value={filter} onChange={e => setFilter(e.target.value)}>
+        <label className="field-label">
+          <span className="field-label__text">Type</span>
+          <select className="field-control" value={filter} onChange={e => setFilter(e.target.value)}>
             <option value="">All</option>
             <option value="VOCABULARY">Vocabulary</option>
             <option value="GENERAL">General</option>
@@ -69,18 +71,18 @@ function CardListPage() {
         </label>
 
         {/* Navigate to the create-new-card route */}
-        <button onClick={() => navigate('/cards/new')}>New Card</button>
+        <button className="primary-button" onClick={() => navigate('/cards/new')}>New Card</button>
       </div>
 
       {/* Empty-state message — shown when the search/filter combination returns nothing (FR-022). */}
       {cards.length === 0 ? (
-        <p style={{ color: '#888', marginTop: '1.5rem', textAlign: 'center' }}>
+        <p className="empty-state">
           No cards match your search.
         </p>
       ) : (
         <CardList cards={cards} onSelect={handleSelectCard} />
       )}
-    </div>
+    </main>
   )
 }
 

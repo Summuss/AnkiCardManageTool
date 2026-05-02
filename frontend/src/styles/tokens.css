@@ -1,4 +1,48 @@
-/* tokens.css — CSS custom property design tokens.
- * Populated in Phase 7 (US5). Other components @import this file so the build
- * does not break before the tokens are filled in.
+/* tokens.css — CSS custom property design tokens for the app.
+ * The spacing scale follows a 4 px rhythm because it makes compact controls,
+ * form rows, and card gutters line up cleanly while still allowing 44 px touch
+ * targets with simple multiples.
+ *
+ * Breakpoints used by index.css:
+ * @media (min-width: 768px)  — tablet/desktop layout
+ * @media (max-width: 480px)  — extra-large tap targets for phones
  */
+
+:root {
+  --font-family-base: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-size-sm: 0.875rem;
+  --font-size-base: 1rem;
+  --font-size-lg: 1.125rem;
+  --font-size-xl: 1.75rem;
+
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-7: 1.75rem;
+  --space-8: 2rem;
+
+  --color-background: #f7f8fb;
+  --color-surface: #ffffff;
+  --color-surface-raised: #fbfcfe;
+  --color-primary: #2563eb;
+  --color-primary-strong: #1d4ed8;
+  --color-primary-soft: #dbeafe;
+  --color-danger: #dc2626;
+  --color-danger-soft: #fee2e2;
+  --color-warning: #b7791f;
+  --color-warning-soft: #fef3c7;
+  --color-success-soft: #dcfce7;
+  --color-text-primary: #172033;
+  --color-text-muted: #64748b;
+  --color-border: #d8dee8;
+
+  --radius-sm: 0.25rem;
+  --radius-md: 0.5rem;
+  --radius-lg: 0.75rem;
+
+  --shadow-sm: 0 1px 2px rgb(23 32 51 / 0.08), 0 1px 8px rgb(23 32 51 / 0.05);
+  --shadow-md: 0 10px 30px rgb(23 32 51 / 0.12);
+}

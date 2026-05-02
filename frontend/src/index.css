@@ -1,6 +1,420 @@
-/* Minimal base styles — design system added later if needed */
+@import './styles/tokens.css';
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  min-width: 320px;
+  background: var(--color-background);
+}
+
 body {
   margin: 0;
-  font-family: sans-serif;
-  padding: 1rem;
+  min-width: 320px;
+  font-family: var(--font-family-base);
+  font-size: var(--font-size-base);
+  color: var(--color-text-primary);
+  background: var(--color-background);
 }
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+button,
+select,
+input[type="search"],
+input:not([type]),
+textarea {
+  min-height: 2.75rem;
+}
+
+button,
+select,
+input,
+textarea {
+  max-width: 100%;
+}
+
+button {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: var(--space-2) var(--space-4);
+  background: var(--color-surface);
+  color: var(--color-text-primary);
+  cursor: pointer;
+}
+
+button:hover,
+button:focus-visible {
+  border-color: var(--color-primary);
+  outline: none;
+}
+
+.app-page {
+  width: min(100%, 72rem);
+  margin: 0 auto;
+  padding: var(--space-5);
+}
+
+.app-page--form {
+  width: min(100%, 44rem);
+}
+
+.page-header {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin-bottom: var(--space-5);
+}
+
+.page-title {
+  margin: 0;
+  font-size: var(--font-size-xl);
+  line-height: 1.15;
+}
+
+.list-toolbar {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+}
+
+.field-label {
+  display: grid;
+  gap: var(--space-1);
+  color: var(--color-text-primary);
+  font-weight: 650;
+}
+
+.field-label--inline {
+  align-items: center;
+}
+
+.field-label__text {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+}
+
+.field-control {
+  width: 100%;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-text-primary);
+  padding: var(--space-2) var(--space-3);
+}
+
+.field-control:focus {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px rgb(37 99 235 / 0.16);
+  outline: none;
+}
+
+.search-input {
+  width: 100%;
+}
+
+.primary-button {
+  border-color: var(--color-primary);
+  background: var(--color-primary);
+  color: white;
+  font-weight: 700;
+}
+
+.primary-button:hover,
+.primary-button:focus-visible {
+  background: var(--color-primary-strong);
+}
+
+.danger-button {
+  border-color: var(--color-danger-soft);
+  color: var(--color-danger);
+  background: var(--color-surface);
+}
+
+.warning-button {
+  border-color: var(--color-warning-soft);
+  background: var(--color-warning-soft);
+  color: #6f4700;
+  font-weight: 700;
+}
+
+.card-list {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+}
+
+.card-list-item {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-3);
+  min-width: 0;
+  padding: var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-sm);
+  cursor: pointer;
+  text-align: left;
+}
+
+.card-list-item:hover,
+.card-list-item:focus-within,
+.card-list-item:focus-visible {
+  border-color: var(--color-primary);
+  outline: none;
+}
+
+.card-list-item__header {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.card-list-item__body {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.card-list-item__main {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.card-list-item__title {
+  font-weight: 750;
+}
+
+.card-list-item__definition {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.type-badge,
+.tag-chip,
+.audio-warning-badge {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  border-radius: 999px;
+  font-size: var(--font-size-sm);
+  line-height: 1.2;
+}
+
+.type-badge {
+  padding: var(--space-1) var(--space-2);
+  font-weight: 800;
+}
+
+.type-badge--vocabulary {
+  background: var(--color-primary-soft);
+  color: #17439a;
+}
+
+.type-badge--general {
+  background: var(--color-success-soft);
+  color: #166534;
+}
+
+.tag-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.tag-chip {
+  min-height: 1.75rem;
+  padding: var(--space-1) var(--space-2);
+  background: #eef2f7;
+  color: #334155;
+  font-weight: 650;
+}
+
+.form-stack {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.form-type-selector {
+  margin-bottom: var(--space-4);
+}
+
+.form-actions,
+.regen-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  align-items: center;
+}
+
+.regen-status,
+.empty-state,
+.loading-state {
+  color: var(--color-text-muted);
+}
+
+.empty-state,
+.loading-state {
+  margin-top: var(--space-8);
+  text-align: center;
+}
+
+.tag-input {
+  position: relative;
+}
+
+.tag-input__box {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+  min-height: 2.75rem;
+  padding: var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  cursor: text;
+}
+
+.tag-input__box:focus-within {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px rgb(37 99 235 / 0.16);
+}
+
+.tag-input__input {
+  flex: 1 1 8rem;
+  min-width: 6rem;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--color-text-primary);
+}
+
+.tag-input__remove {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.75rem;
+  min-height: 1.75rem;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-text-muted);
+}
+
+.tag-input__dropdown {
+  position: absolute;
+  top: calc(100% + var(--space-1));
+  left: 0;
+  right: 0;
+  z-index: 10;
+  max-height: 14rem;
+  margin: 0;
+  padding: var(--space-1);
+  overflow-y: auto;
+  list-style: none;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-md);
+}
+
+.tag-input__option {
+  min-height: 2.5rem;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.tag-input__option:hover,
+.tag-input__option:focus {
+  background: var(--color-primary-soft);
+}
+
+.tag-input__option--create {
+  color: var(--color-text-muted);
+  font-style: italic;
+}
+
+.audio-warning-badge {
+  position: relative;
+  justify-content: center;
+  min-width: 2rem;
+  min-height: 2rem;
+  color: var(--color-warning);
+  background: var(--color-warning-soft);
+  cursor: help;
+}
+
+.audio-warning-badge__tooltip {
+  display: none;
+  position: absolute;
+  bottom: calc(100% + var(--space-2));
+  left: 50%;
+  z-index: 10;
+  width: max-content;
+  max-width: min(16rem, 80vw);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  color: white;
+  background: #1f2937;
+  font-size: var(--font-size-sm);
+  transform: translateX(-50%);
+}
+
+.audio-warning-badge:hover .audio-warning-badge__tooltip,
+.audio-warning-badge:focus .audio-warning-badge__tooltip,
+.audio-warning-badge:focus-within .audio-warning-badge__tooltip {
+  display: block;
+}
+
+@media (min-width: 768px) {
+  .app-page {
+    padding: var(--space-8);
+  }
+
+  .page-header {
+    flex-direction: row;
+    align-items: end;
+    justify-content: space-between;
+  }
+
+  .list-toolbar {
+    grid-template-columns: minmax(16rem, 1fr) 12rem auto;
+    align-items: end;
+  }
+
+  .card-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 480px) {
+  .tag-input__remove {
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+  }
+}
+
+/*
+ * Phase 7 viewport audit notes:
+ * 320 px: controls stack, form fields fill the viewport, and tag remove buttons meet 44 px.
+ * 375 px: list cards wrap long spelling/definition/tag text without horizontal scroll.
+ * 768 px: toolbar switches to a three-column row and list cards use a two-column grid.
+ * 1440 px: content is constrained to readable widths while cards retain consistent spacing.
+ * Hover affordances also expose focus-visible/focus-within states for keyboard and touch use.
+ */
