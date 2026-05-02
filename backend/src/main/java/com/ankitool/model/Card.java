@@ -7,6 +7,8 @@ import org.springframework.data.mongodb.core.index.Indexed;
 import org.springframework.data.mongodb.core.mapping.Document;
 
 import java.time.Instant;
+import java.util.HashSet;
+import java.util.Set;
 
 // Jackson reads the "type" field from incoming JSON to decide which subclass to instantiate.
 // EXISTING_PROPERTY means the "type" field stays in the JSON (visible = true).
@@ -45,4 +47,14 @@ public abstract class Card {
 
     public Instant getUpdatedAt() { return updatedAt; }
     public void setUpdatedAt(Instant updatedAt) { this.updatedAt = updatedAt; }
+
+    // tags is shared across all card types (VocabularyCard and GeneralCard).
+    // The @Indexed annotation creates a MongoDB multi-key index on this field,
+    // enabling efficient distinct("tags") aggregation used by TagService.listAll().
+    // Normalisation (lowercase + trim) is enforced at the service layer before save.
+    @Indexed
+    private Set<String> tags = new HashSet<>();
+
+    public Set<String> getTags() { return tags; }
+    public void setTags(Set<String> tags) { this.tags = tags != null ? tags : new HashSet<>(); }
 }

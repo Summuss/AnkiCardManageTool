@@ -34,6 +34,8 @@ public class CardService {
     }
 
     // Persist a new card, stamping both timestamp fields before saving.
+    // Field-level validation (spelling/@NotBlank, definition/@NotBlank for VocabularyCard)
+    // is enforced by Bean Validation via @Valid in CardController before this method is called.
     public Card create(Card card) {
         Instant now = Instant.now();
         card.setCreatedAt(now);

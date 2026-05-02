@@ -36,12 +36,12 @@ Web app layout (from plan.md):
 **Purpose**: Bring in the new build dependencies and configuration scaffolding that every
 later phase relies on. No business logic yet.
 
-- [ ] T001 Add `google-cloud-texttospeech` dependency to `backend/pom.xml` (latest stable
+- [X] T001 Add `google-cloud-texttospeech` dependency to `backend/pom.xml` (latest stable
   GA version compatible with Spring Boot 3.x). Refresh Maven so the artefact resolves.
-- [ ] T002 Add `gcp.tts.*` configuration block to `backend/src/main/resources/application.yml`
+- [X] T002 Add `gcp.tts.*` configuration block to `backend/src/main/resources/application.yml`
   with keys `enabled` (default `true`), `languageCode` (`ja-JP`), `voiceName`
   (`ja-JP-Chirp3-HD-Aoede`), and `audioEncoding` (`MP3`) — matches quickstart.md §1.
-- [ ] T003 [P] Create empty `frontend/src/styles/tokens.css` placeholder file (content is
+- [X] T003 [P] Create empty `frontend/src/styles/tokens.css` placeholder file (content is
   filled in during US5) so other components can `@import` it without breaking the build.
 
 ---
@@ -54,15 +54,15 @@ can extend the data model without re-touching the base.
 
 **⚠️ CRITICAL**: All user-story phases assume Phase 2 is complete.
 
-- [ ] T004 Add inherited `tags: Set<String>` field with `@org.springframework.data.mongodb.core.index.Indexed`
+- [X] T004 Add inherited `tags: Set<String>` field with `@org.springframework.data.mongodb.core.index.Indexed`
   annotation to `backend/src/main/java/com/ankitool/model/Card.java`, with getter, setter,
   default empty `HashSet`, and JSON serialisation. Initialise field-level Javadoc explaining
   the multi-key index supports both `distinct("tags")` aggregation and future tag-filtered
   queries. Used by US3 + US4.
-- [ ] T005 [P] Create new value object `backend/src/main/java/com/ankitool/model/AudioClip.java`
+- [X] T005 [P] Create new value object `backend/src/main/java/com/ankitool/model/AudioClip.java`
   annotated with `@TypeAlias("audio")`, holding `byte[] bytes`, `String contentType`, and
   `Instant generatedAt`, plus constructor + getters. Used by US2.
-- [ ] T006 [P] Update `backend/src/main/java/com/ankitool/model/GeneralCard.java` only if any
+- [X] T006 [P] Update `backend/src/main/java/com/ankitool/model/GeneralCard.java` only if any
   existing field-level constructor or builder needs to surface the inherited `tags` field
   (no new fields on `GeneralCard` itself). Add Javadoc noting tags come from the parent.
 
@@ -83,7 +83,7 @@ once against an old DB and verify the migration log reports the split.
 
 ### Tests for User Story 1
 
-- [ ] T007 [P] [US1] Create `backend/src/test/java/com/ankitool/migration/MultiDefinitionSplitRunnerTest.java`
+- [X] T007 [P] [US1] Create `backend/src/test/java/com/ankitool/migration/MultiDefinitionSplitRunnerTest.java`
   with at least three cases: (a) zero multi-definition cards → no-op; (b) a single source
   card with three definitions → three new cards inserted, one deleted, all preserve
   spelling/reading/pitchAccent/examples/tags; (c) idempotent — calling `run()` twice on the
@@ -91,27 +91,27 @@ once against an old DB and verify the migration log reports the split.
 
 ### Implementation for User Story 1
 
-- [ ] T008 [US1] Replace `definitions: List<String>` with `definition: String` (required,
+- [X] T008 [US1] Replace `definitions: List<String>` with `definition: String` (required,
   `@NotBlank`) on `backend/src/main/java/com/ankitool/model/VocabularyCard.java`. Remove the
   list field, getter, setter; add the singular field and accessors. Keep Jackson
   `@TypeAlias("vocabulary")` and existing fields untouched.
-- [ ] T009 [US1] Update `backend/src/main/java/com/ankitool/service/CardService.java` so the
+- [X] T009 [US1] Update `backend/src/main/java/com/ankitool/service/CardService.java` so the
   validation path requires non-blank `spelling` AND `definition` for vocabulary cards;
   return the `400 validation_failed` response shape declared in `contracts/api.md`.
-- [ ] T010 [P] [US1] Create `backend/src/main/java/com/ankitool/migration/MultiDefinitionSplitRunner.java`
+- [X] T010 [P] [US1] Create `backend/src/main/java/com/ankitool/migration/MultiDefinitionSplitRunner.java`
   implementing `ApplicationRunner`. Use a `MongoTemplate` raw query to select cards with the
   legacy `definitions: { $size: { $gt: 1 } }` shape, then a `Stream` pipeline (per
   Constitution Principle I) to flat-map each source card into N new `VocabularyCard`
   instances (one per definition) preserving all other fields, batch-insert them, and delete
   the originals. Log start + end counts at INFO.
-- [ ] T011 [US1] Update `frontend/src/components/VocabularyForm.jsx` so the form has a
+- [X] T011 [US1] Update `frontend/src/components/VocabularyForm.jsx` so the form has a
   single `definition` text input (replacing whatever multi-definitions UI exists). Use
   `useState` for the single string, default `""`, with full inline comments explaining state
   flow for a React-newcomer reader (Constitution II).
-- [ ] T012 [US1] Update `frontend/src/components/CardListItem.jsx` to display the
+- [X] T012 [US1] Update `frontend/src/components/CardListItem.jsx` to display the
   `definition` string for vocabulary rows alongside `spelling`. Style as a secondary line
   beneath the headword. Keep general-card rendering unchanged.
-- [ ] T013 [US1] Update `frontend/src/services/api.js` so the `createCard`/`updateCard`
+- [X] T013 [US1] Update `frontend/src/services/api.js` so the `createCard`/`updateCard`
   payload shape sends `definition: string` (not `definitions: [string]`). Inline comment
   noting the v2 contract.
 

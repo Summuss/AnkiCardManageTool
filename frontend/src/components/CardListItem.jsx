@@ -6,8 +6,8 @@
 
 function CardListItem({ card, onClick }) {
 
-  // Choose a background colour for the badge based on card type so the user
-  // can identify the type at a glance without reading the label.
+  // Choose a background colour for the type badge so the user can tell card types apart
+  // at a glance without reading the label text.
   const badgeStyle = {
     background: card.type === 'VOCABULARY' ? '#d0e8ff' : '#d4f5d4',
     padding: '2px 8px',
@@ -15,30 +15,46 @@ function CardListItem({ card, onClick }) {
     fontSize: '0.75rem',
     marginRight: '0.75rem',
     fontWeight: 'bold',
+    flexShrink: 0,
   }
 
-  // The row itself is the clickable area — no separate button, keeping the UI simple.
+  // The row itself is the clickable area — no separate edit button, keeping the UI simple.
   const rowStyle = {
     display: 'flex',
-    alignItems: 'center',
+    alignItems: 'baseline',
     padding: '0.6rem 0.5rem',
     borderBottom: '1px solid #e0e0e0',
     cursor: 'pointer',
   }
 
-  // The summary text differs by type:
-  //   VOCABULARY → show the spelling (the word being studied)
-  //   GENERAL    → show the first 80 characters of content (US2 handles full display)
-  const summary = card.type === 'VOCABULARY'
-    ? card.spelling
-    : (card.content ?? '').slice(0, 80)
+  // The secondary info line shown beneath the main summary (vocabulary only).
+  const secondaryStyle = {
+    fontSize: '0.8rem',
+    color: '#666',
+    marginLeft: '0.4rem',
+  }
 
   return (
     <div style={rowStyle} onClick={onClick}>
-      {/* Type badge */}
+      {/* Type badge — coloured pill identifying VOCABULARY or GENERAL */}
       <span style={badgeStyle}>{card.type}</span>
-      {/* Content summary */}
-      <span>{summary}</span>
+
+      {/* Main summary + optional disambiguation line.
+          VOCABULARY: show the spelling (headword) plus the definition on the same row
+                      so cards sharing the same spelling are immediately distinguishable
+                      without opening them (FR-002).
+          GENERAL:    show the first 80 characters of free-form content. */}
+      {card.type === 'VOCABULARY' ? (
+        <span>
+          {card.spelling}
+          {/* definition is shown inline as the disambiguator (FR-002) */}
+          {card.definition && (
+            <span style={secondaryStyle}>— {card.definition}</span>
+          )}
+        </span>
+      ) : (
+        <span>{(card.content ?? '').slice(0, 80)}</span>
+      )}
     </div>
   )
 }

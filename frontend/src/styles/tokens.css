@@ -1,0 +1,4 @@
+/* tokens.css — CSS custom property design tokens.
+ * Populated in Phase 7 (US5). Other components @import this file so the build
+ * does not break before the tokens are filled in.
+ */

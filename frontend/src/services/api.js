@@ -21,6 +21,12 @@ export async function getCard(id) {
 
 // Create a new card. payload must include a "type" field so the backend
 // can deserialize it into the correct subclass (VocabularyCard or GeneralCard).
+//
+// v2 API contract (feature 002): VocabularyCard payloads now send
+//   definition: string   (singular — one meaning per card, FR-001)
+// instead of the former
+//   definitions: string[]
+// The shape is determined by VocabularyForm.jsx; this function passes it through as-is.
 export async function createCard(payload) {
     const response = await fetch(BASE_URL, {
         method: 'POST',

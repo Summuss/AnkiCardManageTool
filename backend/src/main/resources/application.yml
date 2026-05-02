@@ -5,3 +5,13 @@ spring:
 
 server:
   port: 8080
+
+# Google Cloud Chirp 3 TTS configuration.
+# Set enabled: false to skip all TTS calls (audio slots stay null, cards still save).
+# Requires Application Default Credentials or GOOGLE_APPLICATION_CREDENTIALS env var.
+gcp:
+  tts:
+    enabled: true
+    languageCode: ja-JP
+    voiceName: ja-JP-Chirp3-HD-Aoede
+    audioEncoding: MP3
