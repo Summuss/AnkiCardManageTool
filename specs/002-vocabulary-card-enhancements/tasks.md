@@ -230,7 +230,7 @@ only card holding a given tag and verify the tag disappears from suggestions.
 
 ### Tests for User Story 3
 
-- [ ] T030 [P] [US3] Create `backend/src/test/java/com/ankitool/service/TagServiceTest.java`
+- [X] T030 [P] [US3] Create `backend/src/test/java/com/ankitool/service/TagServiceTest.java`
   covering: (a) `listAll()` returns the union of distinct tag names across both card types,
   sorted alphabetically; (b) tags from deleted cards no longer appear (relies on
   `MongoTemplate.findDistinct` over the live collection); (c) `normalize("  Food  ")`
@@ -238,18 +238,18 @@ only card holding a given tag and verify the tag disappears from suggestions.
 
 ### Implementation for User Story 3
 
-- [ ] T031 [US3] Create `backend/src/main/java/com/ankitool/service/TagService.java` with
+- [X] T031 [US3] Create `backend/src/main/java/com/ankitool/service/TagService.java` with
   two methods: `static String normalize(String raw)` (trim + lowercase, throws on null/blank)
   and `List<String> listAll()` (uses `MongoTemplate.findDistinct(new Query(), "tags",
   Card.class, String.class)`, sorts alphabetically). Implementation MUST use Stream
   pipelines (Constitution I).
-- [ ] T032 [US3] Update `backend/src/main/java/com/ankitool/service/CardService.java` so
+- [X] T032 [US3] Update `backend/src/main/java/com/ankitool/service/CardService.java` so
   that on every create AND update the incoming `tags` collection is normalised via
   `tags.stream().map(TagService::normalize).filter(s -> !s.isBlank()).collect(toCollection(LinkedHashSet::new))`
   before being persisted.
-- [ ] T033 [P] [US3] Create `backend/src/main/java/com/ankitool/controller/TagController.java`
+- [X] T033 [P] [US3] Create `backend/src/main/java/com/ankitool/controller/TagController.java`
   exposing `GET /api/tags` returning `List<String>` from `TagService.listAll()`.
-- [ ] T034 [US3] Create `frontend/src/components/TagInput.jsx` — a hand-rolled chip
+- [X] T034 [US3] Create `frontend/src/components/TagInput.jsx` — a hand-rolled chip
   combobox. Props: `tags: string[]`, `onChange(newTags: string[])`. Internal state via
   `useState`: `inputValue`, `isOpen`, `suggestions`. On mount, `useEffect` calls
   `listTags()` once. Rendering: display each selected tag as a removable chip with a "✕"
@@ -258,14 +258,14 @@ only card holding a given tag and verify the tag disappears from suggestions.
   click, normalises and pushes the new tag into the list. No third-party combobox library
   (Constitution II) — write the keyboard handling (Enter, Backspace-to-remove-last) by hand
   with comments explaining each handler.
-- [ ] T035 [US3] Add `listTags()` helper to `frontend/src/services/api.js` GETing
+- [X] T035 [US3] Add `listTags()` helper to `frontend/src/services/api.js` GETing
   `/api/tags` and returning the parsed array.
-- [ ] T036 [P] [US3] Integrate `<TagInput>` into `frontend/src/components/VocabularyForm.jsx`,
+- [X] T036 [P] [US3] Integrate `<TagInput>` into `frontend/src/components/VocabularyForm.jsx`,
   binding it to a new `tags` state and including `tags` in the POST/PUT payload. Add the
   field above the submit button.
-- [ ] T037 [P] [US3] Integrate `<TagInput>` into `frontend/src/components/GeneralForm.jsx`
+- [X] T037 [P] [US3] Integrate `<TagInput>` into `frontend/src/components/GeneralForm.jsx`
   with the same binding pattern.
-- [ ] T038 [US3] Update `frontend/src/components/CardListItem.jsx` to render each card's
+- [X] T038 [US3] Update `frontend/src/components/CardListItem.jsx` to render each card's
   tags as small inline chip pills next to the spelling/content. Style as compact rounded
   badges.
 
@@ -287,7 +287,7 @@ name substring and verify all tagged cards match.
 
 ### Tests for User Story 4
 
-- [ ] T039 [P] [US4] Create `backend/src/test/java/com/ankitool/service/SearchServiceTest.java`
+- [X] T039 [P] [US4] Create `backend/src/test/java/com/ankitool/service/SearchServiceTest.java`
   covering: (a) blank/whitespace-only query returns the full input list unchanged; (b)
   vocabulary card matches when the keyword is a substring of `spelling`, `reading`,
   `definition`, OR any of its `tags`; (c) general card matches via `content` OR `tags`;
@@ -296,26 +296,26 @@ name substring and verify all tagged cards match.
 
 ### Implementation for User Story 4
 
-- [ ] T040 [US4] Create `backend/src/main/java/com/ankitool/service/SearchService.java`
+- [X] T040 [US4] Create `backend/src/main/java/com/ankitool/service/SearchService.java`
   exposing `List<Card> filter(List<Card> cards, String query)`. Implementation: lowercase
   the trimmed query; if blank, return the input list as-is; otherwise stream the input,
   filter by polymorphic predicate (`instanceof VocabularyCard` checks spelling, reading,
   definition, tags; `instanceof GeneralCard` checks content, tags), collect to a list. Use
   Stream pipelines exclusively (Constitution I).
-- [ ] T041 [US4] Extend `GET /api/cards` in
+- [X] T041 [US4] Extend `GET /api/cards` in
   `backend/src/main/java/com/ankitool/controller/CardController.java` to accept an optional
   `search` query parameter. After the existing type-filter step, pipe the result through
   `SearchService.filter` before returning. Treat `search=` (whitespace) as absent.
-- [ ] T042 [US4] Update `frontend/src/services/api.js` `listCards(type, search)` to append
+- [X] T042 [US4] Update `frontend/src/services/api.js` `listCards(type, search)` to append
   the `search` query parameter when non-empty.
-- [ ] T043 [US4] Create `frontend/src/components/SearchBox.jsx` — a debounced text input
+- [X] T043 [US4] Create `frontend/src/components/SearchBox.jsx` — a debounced text input
   (`useState` for the raw input, `useEffect` with `setTimeout` of 200 ms to push debounced
   value upward via the `onChange` prop). Comment the cleanup function and the dependency
   array.
-- [ ] T044 [US4] Update `frontend/src/pages/CardListPage.jsx` to render `<SearchBox>`
+- [X] T044 [US4] Update `frontend/src/pages/CardListPage.jsx` to render `<SearchBox>`
   above the list, hold a `searchTerm` state, and pass it into the existing `listCards()`
   fetch. Keep the type-filter dropdown working in tandem.
-- [ ] T045 [US4] Add an empty-state message in
+- [X] T045 [US4] Add an empty-state message in
   `frontend/src/pages/CardListPage.jsx` rendered when the fetched list is empty, to satisfy
   FR-022 ("no cards match").
 

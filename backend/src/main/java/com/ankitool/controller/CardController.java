@@ -5,7 +5,7 @@ import com.ankitool.model.Card;
 import com.ankitool.model.CardType;
 import com.ankitool.model.VocabularyCard;
 import com.ankitool.service.CardService;
-import com.ankitool.tts.TtsService;
+import com.ankitool.service.SearchService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -20,16 +20,21 @@ import java.util.Optional;
 public class CardController {
 
     private final CardService cardService;
-    private final TtsService ttsService;
+    private final SearchService searchService;
 
-    public CardController(CardService cardService, TtsService ttsService) {
+    public CardController(CardService cardService, SearchService searchService) {
         this.cardService = cardService;
-        this.ttsService = ttsService;
+        this.searchService = searchService;
     }
 
+    // Returns all cards, optionally filtered by type then by a case-insensitive substring search.
+    // type and search compose as logical AND: type filter runs first, search narrows further.
+    // A blank or absent search param is a no-op (returns everything that passes the type filter).
     @GetMapping
-    public List<Card> list(@RequestParam(required = false) CardType type) {
-        return cardService.list(Optional.ofNullable(type));
+    public List<Card> list(@RequestParam(required = false) CardType type,
+                           @RequestParam(required = false) String search) {
+        List<Card> cards = cardService.list(Optional.ofNullable(type));
+        return searchService.filter(cards, search);
     }
 
     // Returns the card; for VocabularyCard the DTO adds audioStatus + hasMissingAudio.

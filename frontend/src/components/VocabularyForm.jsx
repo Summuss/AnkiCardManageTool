@@ -10,6 +10,7 @@
 
 import { useState } from 'react'
 import { regenerateAudio } from '../services/api'
+import TagInput from './TagInput'
 
 function VocabularyForm({ initialValue = {}, onSubmit }) {
 
@@ -34,6 +35,10 @@ function VocabularyForm({ initialValue = {}, onSubmit }) {
     (initialValue.examples ?? []).join('\n')
   )
 
+  // tags — array of normalised tag strings attached to this card.
+  // The backend normalises (lowercase+trim) on save; the form sends them as-is.
+  const [tags, setTags] = useState(initialValue.tags ?? [])
+
   // hasMissingAudio — tracks the current missing-audio state so the "Regenerate audio"
   // button can appear immediately after the card loads or after a regeneration attempt.
   const [hasMissingAudio, setHasMissingAudio] = useState(
@@ -56,6 +61,7 @@ function VocabularyForm({ initialValue = {}, onSubmit }) {
       definition,
       // split textarea by newline, discard blank lines
       examples: examplesText.split('\n').filter(s => s.trim() !== ''),
+      tags,
     })
   }
 
@@ -133,6 +139,15 @@ function VocabularyForm({ initialValue = {}, onSubmit }) {
           rows={4}
           style={{ display: 'block', width: '100%' }}
         />
+      </label>
+
+      {/* Tags — chip combobox for attaching zero or more tags to this card.
+          TagInput fetches existing suggestions on mount and lets the user create new tags. */}
+      <label>
+        Tags
+        <div style={{ marginTop: '0.25rem' }}>
+          <TagInput tags={tags} onChange={setTags} />
+        </div>
       </label>
 
       {/* Regenerate audio button — only shown when the loaded card has missing audio.

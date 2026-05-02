@@ -10,10 +10,11 @@
 //   6. Clicking a card row calls handleSelectCard which navigates to /cards/:id/edit.
 //   7. Clicking "New Card" navigates to /cards/new.
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { listCards } from '../services/api'
 import CardList from '../components/CardList'
+import SearchBox from '../components/SearchBox'
 
 function CardListPage() {
 
@@ -23,14 +24,24 @@ function CardListPage() {
   // filter — the currently selected card type string ("" = all, "VOCABULARY", "GENERAL")
   const [filter, setFilter] = useState('')
 
+  // searchTerm — the debounced search string from SearchBox; empty string means no filter.
+  const [searchTerm, setSearchTerm] = useState('')
+
   // useNavigate returns a function we call to change the current URL
   const navigate = useNavigate()
 
-  // Fetch (or re-fetch) the card list whenever the filter selection changes.
-  // Passing undefined to listCards means "no filter" (return everything).
+  // handleSearch is memoised with useCallback so SearchBox's useEffect doesn't
+  // re-run on every CardListPage render due to a fresh function reference.
+  const handleSearch = useCallback(value => {
+    setSearchTerm(value)
+  }, [])
+
+  // Fetch (or re-fetch) the card list whenever the type filter or search term changes.
+  // Both parameters are passed to the backend; the backend applies type filter first,
+  // then substring search, so results are the logical AND of both filters.
   useEffect(() => {
-    listCards(filter || undefined).then(setCards)
-  }, [filter])
+    listCards(filter || undefined, searchTerm || undefined).then(setCards)
+  }, [filter, searchTerm])
 
   // Navigate to the edit form for the card the user clicked
   function handleSelectCard(card) {
@@ -41,8 +52,11 @@ function CardListPage() {
     <div>
       <h1>Anki Card Manager</h1>
 
-      {/* Controls row: filter dropdown + new-card button side by side */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
+      {/* Controls row: search box + type filter + new-card button */}
+      <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', flexWrap: 'wrap', marginBottom: '0.5rem' }}>
+
+        {/* SearchBox is debounced — it calls handleSearch 200 ms after the user stops typing */}
+        <SearchBox onChange={handleSearch} />
 
         {/* Type filter — changing this triggers useEffect to re-fetch */}
         <label>
@@ -58,8 +72,14 @@ function CardListPage() {
         <button onClick={() => navigate('/cards/new')}>New Card</button>
       </div>
 
-      {/* The list component handles rendering rows and showing an empty-state message */}
-      <CardList cards={cards} onSelect={handleSelectCard} />
+      {/* Empty-state message — shown when the search/filter combination returns nothing (FR-022). */}
+      {cards.length === 0 ? (
+        <p style={{ color: '#888', marginTop: '1.5rem', textAlign: 'center' }}>
+          No cards match your search.
+        </p>
+      ) : (
+        <CardList cards={cards} onSelect={handleSelectCard} />
+      )}
     </div>
   )
 }

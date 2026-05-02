@@ -36,6 +36,18 @@ function CardListItem({ card, onClick }) {
     marginLeft: '0.4rem',
   }
 
+  // Chip style for tag pills — compact rounded badges rendered inline.
+  const chipStyle = {
+    display: 'inline-block',
+    background: '#e8e8e8',
+    borderRadius: '10px',
+    padding: '1px 7px',
+    fontSize: '0.7rem',
+    marginLeft: '0.35rem',
+    color: '#444',
+    flexShrink: 0,
+  }
+
   return (
     <div style={rowStyle} onClick={onClick}>
       {/* Type badge — coloured pill identifying VOCABULARY or GENERAL */}
@@ -47,20 +59,28 @@ function CardListItem({ card, onClick }) {
                       without opening them (FR-002).
                       Also show the missing-audio warning badge when hasMissingAudio is true.
           GENERAL:    show the first 80 characters of free-form content. */}
-      {card.type === 'VOCABULARY' ? (
-        <span>
-          {card.spelling}
-          {/* definition is shown inline as the disambiguator (FR-002) */}
-          {card.definition && (
-            <span style={secondaryStyle}>— {card.definition}</span>
-          )}
-          {/* AudioWarningBadge is rendered whenever the API signals hasMissingAudio.
-              Positioned inline next to the spelling/definition so it is easy to spot. */}
-          {card.hasMissingAudio && <AudioWarningBadge />}
-        </span>
-      ) : (
-        <span>{(card.content ?? '').slice(0, 80)}</span>
-      )}
+      <span style={{ flexGrow: 1 }}>
+        {card.type === 'VOCABULARY' ? (
+          <>
+            {card.spelling}
+            {/* definition is shown inline as the disambiguator (FR-002) */}
+            {card.definition && (
+              <span style={secondaryStyle}>— {card.definition}</span>
+            )}
+            {/* AudioWarningBadge is rendered whenever the API signals hasMissingAudio.
+                Positioned inline next to the spelling/definition so it is easy to spot. */}
+            {card.hasMissingAudio && <AudioWarningBadge />}
+          </>
+        ) : (
+          <span>{(card.content ?? '').slice(0, 80)}</span>
+        )}
+
+        {/* Tag chips — render each tag as a small rounded pill after the main content.
+            Only rendered when the card has at least one tag (array may be null on legacy cards). */}
+        {Array.isArray(card.tags) && card.tags.map(tag => (
+          <span key={tag} style={chipStyle}>{tag}</span>
+        ))}
+      </span>
     </div>
   )
 }

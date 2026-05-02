@@ -13,6 +13,7 @@ import org.springframework.stereotype.Service;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -48,12 +49,14 @@ public class CardService {
     }
 
     // Persist a new card, stamping both timestamp fields before saving.
+    // Tags are normalised (trim + lowercase) before save so duplicates collapse.
     // For VocabularyCard: synthesize audio for every non-empty aspect in parallel before saving.
     // TTS failures are silently swallowed — the card is saved with null audio slots.
     public Card create(Card card) {
         Instant now = Instant.now();
         card.setCreatedAt(now);
         card.setUpdatedAt(now);
+        normalizeTags(card);
         if (card instanceof VocabularyCard vc) {
             generateAllAudio(vc);
         }
@@ -62,6 +65,7 @@ public class CardService {
 
     // Replace the mutable fields of an existing card.
     // id and createdAt are copied from the stored record so they cannot drift.
+    // Tags are normalised (trim + lowercase) before save so duplicates collapse.
     // For VocabularyCard: selectively regenerate only aspects whose text changed or whose
     // audio slot is still null (retry-on-save behaviour, per contracts/api.md).
     public Card update(String id, Card incoming) {
@@ -70,6 +74,7 @@ public class CardService {
         incoming.setType(existing.getType());
         incoming.setCreatedAt(existing.getCreatedAt());
         incoming.setUpdatedAt(Instant.now());
+        normalizeTags(incoming);
         if (incoming instanceof VocabularyCard incomingVc && existing instanceof VocabularyCard existingVc) {
             regenerateChangedAudio(incomingVc, existingVc);
         }
@@ -265,5 +270,17 @@ public class CardService {
 
     private boolean isNonEmpty(String s) {
         return s != null && !s.isBlank();
+    }
+
+    // Normalize all tags on a card in-place: trim, lowercase, and deduplicate.
+    // Blank strings are dropped. Preserves insertion order via LinkedHashSet.
+    private void normalizeTags(Card card) {
+        if (card.getTags() == null) return;
+        card.setTags(
+                card.getTags().stream()
+                        .filter(t -> t != null && !t.isBlank())
+                        .map(TagService::normalize)
+                        .collect(Collectors.toCollection(LinkedHashSet::new))
+        );
     }
 }

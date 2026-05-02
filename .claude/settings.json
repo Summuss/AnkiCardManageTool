@@ -4,7 +4,13 @@
       "Bash(.specify/scripts/bash/check-prerequisites.sh --json --paths-only)",
       "Bash(.specify/scripts/bash/setup-plan.sh --json)",
       "Bash(.specify/scripts/bash/check-prerequisites.sh --json)",
-      "Bash(mvn test *)"
+      "Bash(mvn test *)",
+      "Bash(npm run *)",
+      "Bash(sed -i 's/^- \\\\[ \\\\] T030 /- [X] T030 /' /home/summus/Code/ankitool/specs/002-vocabulary-card-enhancements/tasks.md)",
+      "Bash(sed -i 's/^- \\\\[ \\\\] T031 /- [X] T031 /' /home/summus/Code/ankitool/specs/002-vocabulary-card-enhancements/tasks.md)",
+      "Bash(sed -i 's/^- \\\\[ \\\\] T032 /- [X] T032 /' /home/summus/Code/ankitool/specs/002-vocabulary-card-enhancements/tasks.md)",
+      "Bash(sed -i 's/^- \\\\[ \\\\] T033 /- [X] T033 /' /home/summus/Code/ankitool/specs/002-vocabulary-card-enhancements/tasks.md)",
+      "Bash(sed -i 's/^- \\\\[ \\\\] T034 /- [X] T034 /' /home/summus/Code/ankitool/specs/002-vocabulary-card-enhancements/tasks.md)"
     ]
   }
 }

@@ -4,12 +4,24 @@
 // Base URL: http://localhost:8080/api/cards (backend running locally)
 
 const BASE_URL = 'http://192.168.3.3:8080/api/cards';
+const TAGS_URL = 'http://192.168.3.3:8080/api/tags';
 
-// Fetch all cards. Pass a type string ("VOCABULARY" or "GENERAL") to filter,
-// or call with no argument to get every card regardless of type.
-export async function listCards(type) {
-    const url = type ? `${BASE_URL}?type=${type}` : BASE_URL;
-    const response = await fetch(url);
+// Fetch all cards. Pass a type string ("VOCABULARY" or "GENERAL") to filter by type,
+// or a search string to do a case-insensitive substring search, or both.
+// Omit both arguments (or pass undefined) to get every card.
+export async function listCards(type, search) {
+    const params = new URLSearchParams();
+    if (type) params.append('type', type);
+    if (search && search.trim()) params.append('search', search.trim());
+    const query = params.toString();
+    const response = await fetch(query ? `${BASE_URL}?${query}` : BASE_URL);
+    return response.json();
+}
+
+// Fetch all existing tag names (sorted alphabetically) from the backend.
+// Used by TagInput.jsx to populate autocomplete suggestions on mount.
+export async function listTags() {
+    const response = await fetch(TAGS_URL);
     return response.json();
 }
 
