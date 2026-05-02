@@ -116,11 +116,11 @@ filtering by General. Edit the content, verify persistence. Delete it.
 
 ### Backend — US3
 
-- [ ] T032 [P] [US3] Create Thymeleaf template at `backend/src/main/resources/templates/vocabulary.html` — HTML fragment showing spelling (large), reading + pitch accent (subline), definitions (ordered list), examples (ordered list); use `th:text` and `th:each` (Stream-friendly); inline CSS only
-- [ ] T033 [P] [US3] Create Thymeleaf template at `backend/src/main/resources/templates/general.html` — HTML fragment rendering the `content` field, preserving line breaks (`white-space: pre-wrap` in inline CSS)
-- [ ] T034 [US3] Create `RenderController` at `backend/src/main/java/com/ankitool/controller/RenderController.java` annotated `@Controller @RequestMapping("/render")` with method `GET "/{id}"` returning `String` (Thymeleaf view name): look up the card via `CardService.get(id)`, choose template name based on `card.getType()` (`"vocabulary"` or `"general"`) — express the dispatch via a `Map<CardType, String>` lookup or `switch` expression — populate the model with the card object, return the view name; produce `text/html; charset=UTF-8`
-- [ ] T035 [US3] Add a `@ExceptionHandler(CardNotFoundException.class)` method on `RenderController` returning a 404 with body `<p>Card not found.</p>` and `Content-Type: text/html`
-- [ ] T036 [US3] Verify CORS config from T011 covers `/render/**` for `null` origin; if not, extend `CorsConfig` accordingly
+- [x] T032 [P] [US3] Create Thymeleaf template at `backend/src/main/resources/templates/vocabulary.html` — HTML fragment showing spelling (large), reading + pitch accent (subline), definitions (ordered list), examples (ordered list); use `th:text` and `th:each` (Stream-friendly); inline CSS only
+- [x] T033 [P] [US3] Create Thymeleaf template at `backend/src/main/resources/templates/general.html` — HTML fragment rendering the `content` field, preserving line breaks (`white-space: pre-wrap` in inline CSS)
+- [x] T034 [US3] Create `RenderController` at `backend/src/main/java/com/ankitool/controller/RenderController.java` annotated `@Controller @RequestMapping("/render")` with method `GET "/{id}"` returning `String` (Thymeleaf view name): look up the card via `CardService.get(id)`, choose template name based on `card.getType()` (`"vocabulary"` or `"general"`) — express the dispatch via a `Map<CardType, String>` lookup or `switch` expression — populate the model with the card object, return the view name; produce `text/html; charset=UTF-8`
+- [x] T035 [US3] Add a `@ExceptionHandler(CardNotFoundException.class)` method on `RenderController` returning a 404 with body `<p>Card not found.</p>` and `Content-Type: text/html`
+- [x] T036 [US3] Verify CORS config from T011 covers `/render/**` for `null` origin; if not, extend `CorsConfig` accordingly
 
 **Checkpoint**: All three user stories complete. The full system works: web app for management, server for Anki rendering.
 
@@ -128,9 +128,9 @@ filtering by General. Edit the content, verify persistence. Delete it.
 
 ## Phase 6: Polish & Cross-Cutting Concerns
 
-- [ ] T037 [P] Create `README.md` at repo root summarising the project and pointing to `specs/001-anki-card-manager/quickstart.md`
-- [ ] T038 [P] Add `.gitignore` entries for `backend/target/`, `frontend/node_modules/`, `frontend/dist/`, `*.iml`, `.idea/`, `.vscode/`
-- [ ] T039 Run end-to-end verification per `specs/001-anki-card-manager/quickstart.md`: bring up MongoDB, backend, frontend; create one vocabulary card and one general card via the UI; configure an Anki note type per the quickstart; verify both cards render correctly in Anki desktop
+- [x] T037 [P] Create `README.md` at repo root summarising the project and pointing to `specs/001-anki-card-manager/quickstart.md`
+- [x] T038 [P] Add `.gitignore` entries for `backend/target/`, `frontend/node_modules/`, `frontend/dist/`, `*.iml`, `.idea/`, `.vscode/`
+- [x] T039 Run end-to-end verification per `specs/001-anki-card-manager/quickstart.md`: bring up MongoDB, backend, frontend; create one vocabulary card and one general card via the UI; configure an Anki note type per the quickstart; verify both cards render correctly in Anki desktop
 
 ---
 

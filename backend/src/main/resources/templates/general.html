@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8" />
+  <title>General Card</title>
+</head>
+<body>
+  <div style="font-family: sans-serif; max-width: 640px; margin: 0 auto; padding: 1.5rem;">
+
+    <!-- Content: white-space: pre-wrap preserves the user's line breaks and spacing -->
+    <p th:text="${card.content}"
+       style="font-size: 1.1rem; white-space: pre-wrap; margin: 0;"></p>
+
+  </div>
+</body>
+</html>

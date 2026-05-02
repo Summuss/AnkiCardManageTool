@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8" />
+  <title th:text="${card.spelling}">Vocabulary Card</title>
+</head>
+<body>
+  <div style="font-family: sans-serif; max-width: 640px; margin: 0 auto; padding: 1.5rem;">
+
+    <!-- Spelling: the word being studied, displayed large -->
+    <p th:text="${card.spelling}"
+       style="font-size: 2.5rem; font-weight: bold; margin: 0 0 0.25rem;"></p>
+
+    <!-- Reading + pitch accent on a single subline, only shown when present -->
+    <p style="font-size: 1.1rem; color: #555; margin: 0 0 1.5rem;">
+      <span th:if="${card.reading}" th:text="${card.reading}"></span>
+      <span th:if="${card.reading != null and card.pitchAccent != null}"> · </span>
+      <span th:if="${card.pitchAccent}" th:text="${card.pitchAccent}"></span>
+    </p>
+
+    <!-- Definitions: ordered list, one entry per item -->
+    <div th:if="${not #lists.isEmpty(card.definitions)}" style="margin-bottom: 1.5rem;">
+      <h3 style="margin: 0 0 0.5rem; font-size: 0.85rem; text-transform: uppercase;
+                 letter-spacing: 0.05em; color: #888;">Definitions</h3>
+      <ol style="margin: 0; padding-left: 1.25rem;">
+        <li th:each="def : ${card.definitions}" th:text="${def}"
+            style="margin-bottom: 0.25rem;"></li>
+      </ol>
+    </div>
+
+    <!-- Examples: ordered list, one entry per item -->
+    <div th:if="${not #lists.isEmpty(card.examples)}" style="margin-bottom: 1rem;">
+      <h3 style="margin: 0 0 0.5rem; font-size: 0.85rem; text-transform: uppercase;
+                 letter-spacing: 0.05em; color: #888;">Examples</h3>
+      <ol style="margin: 0; padding-left: 1.25rem;">
+        <li th:each="ex : ${card.examples}" th:text="${ex}"
+            style="margin-bottom: 0.25rem;"></li>
+      </ol>
+    </div>
+
+  </div>
+</body>
+</html>
