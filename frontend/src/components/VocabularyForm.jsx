@@ -2,12 +2,14 @@
 //
 // Props:
 //   initialValue  — object pre-populating the fields; defaults to {} for create mode.
-//                   Shape: { spelling, reading, pitchAccent, definition, examples[] }
+//                   Shape: { spelling, reading, pitchAccent, definition, examples[], tags[],
+//                            hasMissingAudio, id }
 //                   Note: v2 API uses singular "definition" (string), not "definitions" (array).
 //   onSubmit      — callback called with the assembled card data object when the form is saved.
 //                   The parent page (CardFormPage) is responsible for the actual API call.
 
 import { useState } from 'react'
+import { regenerateAudio } from '../services/api'
 
 function VocabularyForm({ initialValue = {}, onSubmit }) {
 
@@ -32,6 +34,15 @@ function VocabularyForm({ initialValue = {}, onSubmit }) {
     (initialValue.examples ?? []).join('\n')
   )
 
+  // hasMissingAudio — tracks the current missing-audio state so the "Regenerate audio"
+  // button can appear immediately after the card loads or after a regeneration attempt.
+  const [hasMissingAudio, setHasMissingAudio] = useState(
+    initialValue.hasMissingAudio ?? false
+  )
+
+  // regenStatus — feedback text shown next to the regenerate button ("Regenerating…" / "Done").
+  const [regenStatus, setRegenStatus] = useState('')
+
   // handleSubmit prevents the native browser form submission (which would reload the page),
   // assembles a plain object from state, and passes it up to the parent via onSubmit.
   function handleSubmit(e) {
@@ -46,6 +57,22 @@ function VocabularyForm({ initialValue = {}, onSubmit }) {
       // split textarea by newline, discard blank lines
       examples: examplesText.split('\n').filter(s => s.trim() !== ''),
     })
+  }
+
+  // handleRegenerateAudio calls POST /api/cards/{id}/regenerate-audio and updates
+  // hasMissingAudio so the button hides once all audio has been generated.
+  // Only available when editing an existing card (initialValue.id must be present).
+  async function handleRegenerateAudio() {
+    if (!initialValue.id) return
+    setRegenStatus('Regenerating…')
+    try {
+      const updated = await regenerateAudio(initialValue.id)
+      // Reflect the new audio status from the response without a full page reload.
+      setHasMissingAudio(updated.hasMissingAudio ?? false)
+      setRegenStatus(updated.hasMissingAudio ? 'Some audio still missing' : 'Done ✓')
+    } catch {
+      setRegenStatus('Failed — try again')
+    }
   }
 
   return (
@@ -107,6 +134,25 @@ function VocabularyForm({ initialValue = {}, onSubmit }) {
           style={{ display: 'block', width: '100%' }}
         />
       </label>
+
+      {/* Regenerate audio button — only shown when the loaded card has missing audio.
+          Clicking calls the regenerate-audio API and updates hasMissingAudio from the response.
+          The button is hidden in create mode (no id) because there is no card to regenerate for yet. */}
+      {hasMissingAudio && initialValue.id && (
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+          <button
+            type="button"
+            onClick={handleRegenerateAudio}
+            style={{ background: '#e6a817', border: 'none', borderRadius: '4px', padding: '6px 12px', cursor: 'pointer' }}
+          >
+            ⚠ Regenerate audio
+          </button>
+          {/* Status feedback — shown while the request is in flight and after completion. */}
+          {regenStatus && (
+            <span style={{ fontSize: '0.85rem', color: '#555' }}>{regenStatus}</span>
+          )}
+        </div>
+      )}
 
       <button type="submit">Save</button>
     </form>

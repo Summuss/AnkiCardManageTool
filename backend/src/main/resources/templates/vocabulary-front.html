@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8" />
+  <title>Vocabulary Card — Front</title>
+</head>
+<body>
+  <div class="anki-front"
+       style="font-family: sans-serif; max-width: 640px; margin: 0 auto;
+              padding: 2rem; text-align: center;">
+
+    <!-- Single randomly-chosen prompt text (spelling / reading / definition / one example).
+         The controller places the chosen text in the "prompt" model attribute. -->
+    <div class="anki-front__prompt"
+         style="font-size: 2rem; font-weight: bold; line-height: 1.4;">
+      <span th:text="${prompt}">…</span>
+    </div>
+
+    <!-- Autoplay audio — only rendered when the controller was able to supply a data URL.
+         The audio element is omitted entirely when audioDataUrl is null so that Anki does
+         not show a broken player when TTS previously failed for this aspect (FR-008c). -->
+    <audio th:if="${audioDataUrl != null}"
+           autoplay
+           th:src="${audioDataUrl}"
+           style="display: none;">
+    </audio>
+
+  </div>
+</body>
+</html>

@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8" />
+  <title th:text="${card.spelling}">Vocabulary Card — Back</title>
+</head>
+<body>
+  <div style="font-family: sans-serif; max-width: 640px; margin: 0 auto; padding: 1.5rem;">
+
+    <!-- Spelling: the headword displayed large -->
+    <p th:text="${card.spelling}"
+       style="font-size: 2.5rem; font-weight: bold; margin: 0 0 0.25rem;"></p>
+
+    <!-- Reading + pitch accent on a single subline, shown only when present -->
+    <p style="font-size: 1.1rem; color: #555; margin: 0 0 1.5rem;">
+      <span th:if="${card.reading}" th:text="${card.reading}"></span>
+      <span th:if="${card.reading != null and card.pitchAccent != null}"> · </span>
+      <span th:if="${card.pitchAccent}" th:text="${card.pitchAccent}"></span>
+    </p>
+
+    <!-- Definition: single string (v2 schema — was a list in feature 001) -->
+    <div style="margin-bottom: 1.5rem;">
+      <h3 style="margin: 0 0 0.5rem; font-size: 0.85rem; text-transform: uppercase;
+                 letter-spacing: 0.05em; color: #888;">Definition</h3>
+      <p th:text="${card.definition}" style="margin: 0;"></p>
+    </div>
+
+    <!-- Examples: ordered list, only shown when the list is non-empty -->
+    <div th:if="${not #lists.isEmpty(card.examples)}" style="margin-bottom: 1rem;">
+      <h3 style="margin: 0 0 0.5rem; font-size: 0.85rem; text-transform: uppercase;
+                 letter-spacing: 0.05em; color: #888;">Examples</h3>
+      <ol style="margin: 0; padding-left: 1.25rem;">
+        <li th:each="ex : ${card.examples}" th:text="${ex}"
+            style="margin-bottom: 0.25rem;"></li>
+      </ol>
+    </div>
+
+    <!-- Tags: shown as comma-separated values if present -->
+    <div th:if="${not #sets.isEmpty(card.tags)}" style="margin-top: 1rem;">
+      <span style="font-size: 0.8rem; color: #aaa;" th:text="'Tags: ' + ${#strings.listJoin(card.tags, ', ')}"></span>
+    </div>
+
+  </div>
+</body>
+</html>

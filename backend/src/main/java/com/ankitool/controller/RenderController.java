@@ -1,8 +1,9 @@
 package com.ankitool.controller;
 
 import com.ankitool.exception.CardNotFoundException;
+import com.ankitool.model.AudioClip;
 import com.ankitool.model.Card;
-import com.ankitool.model.CardType;
+import com.ankitool.model.VocabularyCard;
 import com.ankitool.service.CardService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -14,7 +15,11 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 
-import java.util.Map;
+import java.util.ArrayList;
+import java.util.Base64;
+import java.util.List;
+import java.util.concurrent.ThreadLocalRandom;
+import java.util.stream.IntStream;
 
 @Controller
 @RequestMapping("/render")
@@ -22,31 +27,114 @@ public class RenderController {
 
     private final CardService cardService;
 
-    // Map from card type to the Thymeleaf template name to render.
-    // A Map lookup cleanly replaces an if/else chain and is easy to extend.
-    private static final Map<CardType, String> TEMPLATE_MAP = Map.of(
-        CardType.VOCABULARY, "vocabulary",
-        CardType.GENERAL,    "general"
-    );
-
     public RenderController(CardService cardService) {
         this.cardService = cardService;
     }
 
-    // GET /render/{id} — look up the card and render its type-specific HTML template.
-    // Anki passes the card id in the URL; the rendered HTML is shown inside Anki's webview.
+    /**
+     * GET /render/{id}
+     *
+     * Safe default: vocabulary cards render their back side (full info), general cards
+     * render their single-side template. Backwards-compatible with Anki note types that
+     * previously used this URL for both front and back.
+     */
     @GetMapping(value = "/{id}", produces = MediaType.TEXT_HTML_VALUE + ";charset=UTF-8")
     public String render(@PathVariable String id, Model model) {
         Card card = cardService.get(id);
         model.addAttribute("card", card);
-        // Select the template by type; switch expression is the most readable dispatch here.
         return switch (card.getType()) {
-            case VOCABULARY -> "vocabulary";
+            case VOCABULARY -> "vocabulary-back";
             case GENERAL    -> "general";
         };
     }
 
-    // T035: Return 404 with a plain HTML body when the requested card does not exist.
+    /**
+     * GET /render/{id}/back
+     *
+     * Renders the full vocabulary card (spelling, reading, pitch, definition, examples).
+     * No audio — the back is for verification, not listening (FR-010).
+     */
+    @GetMapping(value = "/{id}/back", produces = MediaType.TEXT_HTML_VALUE + ";charset=UTF-8")
+    public String renderBack(@PathVariable String id, Model model) {
+        Card card = cardService.get(id);
+        model.addAttribute("card", card);
+        return switch (card.getType()) {
+            case VOCABULARY -> "vocabulary-back";
+            case GENERAL    -> "general";
+        };
+    }
+
+    /**
+     * GET /render/{id}/front
+     *
+     * Randomly selects one non-empty aspect from {spelling, reading, definition, one example}
+     * and renders it as the study prompt. If the chosen aspect has a stored AudioClip its bytes
+     * are base64-encoded and passed as an inline data URL for autoplay (FR-006 – FR-009).
+     *
+     * Selection uses Stream + ThreadLocalRandom (Constitution I — no imperative loop).
+     */
+    @GetMapping(value = "/{id}/front", produces = MediaType.TEXT_HTML_VALUE + ";charset=UTF-8")
+    public String renderFront(@PathVariable String id, Model model) {
+        Card card = cardService.get(id);
+
+        // General cards do not have a front/back distinction; fall back to their single template.
+        if (!(card instanceof VocabularyCard vc)) {
+            model.addAttribute("card", card);
+            return "general";
+        }
+
+        // Build the list of (text, clip) pairs for every non-empty aspect.
+        // Each pair is a two-element Object[]: [0]=displayText, [1]=AudioClip (may be null).
+        List<Object[]> candidates = new ArrayList<>();
+        if (isNonEmpty(vc.getSpelling()))
+            candidates.add(new Object[]{vc.getSpelling(), vc.getSpellingAudio()});
+        if (isNonEmpty(vc.getReading()))
+            candidates.add(new Object[]{vc.getReading(), vc.getReadingAudio()});
+        if (isNonEmpty(vc.getDefinition()))
+            candidates.add(new Object[]{vc.getDefinition(), vc.getDefinitionAudio()});
+
+        // Add one randomly-selected example (if any non-empty examples exist).
+        List<String> examples = vc.getExamples();
+        List<AudioClip> exAudios = vc.getExampleAudios();
+        List<Integer> exampleIndices = IntStream.range(0, examples.size())
+                .filter(i -> isNonEmpty(examples.get(i)))
+                .boxed()
+                .toList();
+        if (!exampleIndices.isEmpty()) {
+            int pick = exampleIndices.get(ThreadLocalRandom.current().nextInt(exampleIndices.size()));
+            AudioClip clip = pick < exAudios.size() ? exAudios.get(pick) : null;
+            candidates.add(new Object[]{examples.get(pick), clip});
+        }
+
+        // Choose one candidate at random.
+        Object[] chosen = candidates.isEmpty()
+                ? new Object[]{vc.getSpelling(), null}  // fallback: spelling with no audio
+                : candidates.get(ThreadLocalRandom.current().nextInt(candidates.size()));
+
+        String prompt = (String) chosen[0];
+        AudioClip clip = (AudioClip) chosen[1];
+
+        model.addAttribute("prompt", prompt);
+
+        // Build an inline data URL only when audio bytes exist for the chosen aspect.
+        // The template omits the <audio> element entirely when audioDataUrl is null (FR-008c).
+        if (clip != null && clip.getBytes() != null) {
+            String b64 = Base64.getEncoder().encodeToString(clip.getBytes());
+            String contentType = clip.getContentType() != null ? clip.getContentType() : "audio/mpeg";
+            model.addAttribute("audioDataUrl", "data:" + contentType + ";base64," + b64);
+        } else {
+            model.addAttribute("audioDataUrl", null);
+        }
+
+        return "vocabulary-front";
+    }
+
+    // Null-safe non-empty check used when filtering candidates.
+    private boolean isNonEmpty(String s) {
+        return s != null && !s.isBlank();
+    }
+
+    // Return 404 with a plain HTML body when the requested card does not exist.
     // Content-Type is forced to text/html so Anki can render the error message.
     @ExceptionHandler(CardNotFoundException.class)
     public ResponseEntity<String> handleNotFound(CardNotFoundException ex) {

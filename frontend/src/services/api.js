@@ -51,3 +51,14 @@ export async function updateCard(id, payload) {
 export async function deleteCard(id) {
     await fetch(`${BASE_URL}/${id}`, { method: 'DELETE' });
 }
+
+// Trigger re-generation of missing audio for a vocabulary card.
+// POSTs to /api/cards/{id}/regenerate-audio and returns the updated card object
+// (including the refreshed audioStatus and hasMissingAudio fields).
+// Use case: TTS was unreachable at last save; user clicks "Regenerate audio" to retry.
+export async function regenerateAudio(id) {
+    const response = await fetch(`${BASE_URL}/${id}/regenerate-audio`, {
+        method: 'POST',
+    });
+    return response.json();
+}

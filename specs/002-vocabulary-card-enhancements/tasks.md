@@ -133,7 +133,7 @@ warning visible; re-enable network, click "Regenerate audio", verify the warning
 
 ### Tests for User Story 2
 
-- [ ] T014 [P] [US2] Create `backend/src/test/java/com/ankitool/tts/TtsServiceTest.java`
+- [X] T014 [P] [US2] Create `backend/src/test/java/com/ankitool/tts/TtsServiceTest.java`
   with the Google `TextToSpeechClient` mocked: assert (a) successful synthesis returns an
   `AudioClip` with the configured contentType and non-null bytes; (b) a thrown
   `ApiException` returns `Optional.empty()` (failure does not propagate); (c) blank input
@@ -142,57 +142,57 @@ warning visible; re-enable network, click "Regenerate audio", verify the warning
 
 ### Implementation for User Story 2
 
-- [ ] T015 [US2] Add the four audio fields — `spellingAudio: AudioClip?`, `readingAudio:
+- [X] T015 [US2] Add the four audio fields — `spellingAudio: AudioClip?`, `readingAudio:
   AudioClip?`, `definitionAudio: AudioClip?`, `exampleAudios: List<AudioClip?>` (parallel to
   `examples`) — to `backend/src/main/java/com/ankitool/model/VocabularyCard.java` with
   getters and setters. Default `exampleAudios` to an empty `ArrayList` to avoid `null` when
   no examples exist. Spring Data MongoDB serialises `null` slots as BSON null (intended).
-- [ ] T016 [P] [US2] Create `backend/src/main/java/com/ankitool/tts/TtsClientConfig.java`
+- [X] T016 [P] [US2] Create `backend/src/main/java/com/ankitool/tts/TtsClientConfig.java`
   exposing a Spring `@Bean TextToSpeechClient` constructed via Application Default
   Credentials. Bind `gcp.tts.*` properties via `@ConfigurationProperties("gcp.tts")` on a
   nested `TtsProperties` record. If `gcp.tts.enabled = false`, do NOT create the client bean
   (use `@ConditionalOnProperty`); the service must tolerate the absent bean.
-- [ ] T017 [US2] Create `backend/src/main/java/com/ankitool/tts/TtsService.java` exposing
+- [X] T017 [US2] Create `backend/src/main/java/com/ankitool/tts/TtsService.java` exposing
   `Optional<AudioClip> synthesize(String text)`. Implementation: reject blank text; build a
   `SynthesisInput`, `VoiceSelectionParams` (using the configured language code + voice
   name), and `AudioConfig` (using the configured audio encoding); invoke the client; wrap
   the bytes + `Instant.now()` into an `AudioClip`. Catch all exceptions and return
   `Optional.empty()` (failures must not block save). When `gcp.tts.enabled=false` or the
   client bean is missing, always return `Optional.empty()`.
-- [ ] T018 [US2] Add a parallel-synthesis helper `Map<String, Optional<AudioClip>>
+- [X] T018 [US2] Add a parallel-synthesis helper `Map<String, Optional<AudioClip>>
   synthesizeAll(Map<String, String> aspects)` to `TtsService`. Implementation MUST use
   `aspects.entrySet().stream()` plus `CompletableFuture.supplyAsync(...)` and
   `CompletableFuture.allOf(...).join()`, not an imperative `for` loop (Constitution I).
-- [ ] T019 [US2] Extend `backend/src/main/java/com/ankitool/service/CardService.java` so
+- [X] T019 [US2] Extend `backend/src/main/java/com/ankitool/service/CardService.java` so
   that `create(VocabularyCard)` calls `TtsService.synthesizeAll` for every non-empty
   audio-bearing aspect, then assigns the returned `AudioClip` (or leaves `null` on failure)
   before persisting. Failures MUST NOT throw — the save proceeds with empty audio slots.
-- [ ] T020 [US2] Extend `CardService.update(VocabularyCard)` with selective regeneration:
+- [X] T020 [US2] Extend `CardService.update(VocabularyCard)` with selective regeneration:
   for each named aspect (spelling / reading / definition) compare the new text against the
   stored card's text using `Objects.equals`; queue regeneration only when the text differs
   OR the text is non-empty AND the existing audio slot is `null`. For `examples`, do an
   element-wise diff: any new or modified example queues regeneration; removed examples drop
   their `exampleAudios` slot. Use Stream pipelines.
-- [ ] T021 [US2] Add a derived response shape: when serialising a `VocabularyCard` to JSON,
+- [X] T021 [US2] Add a derived response shape: when serialising a `VocabularyCard` to JSON,
   emit an `audioStatus` object (`"present"` / `"missing"` / `"not-applicable"` per aspect,
   plus a parallel-array `examples` status list) and a `hasMissingAudio` boolean per
   `contracts/api.md`. Implement either via a Jackson `@JsonComponent` serializer or a
   dedicated `VocabularyCardResponse` DTO returned from the controller. Choose the DTO route
   to keep the entity clean.
-- [ ] T022 [US2] Add `POST /api/cards/{id}/regenerate-audio` to
+- [X] T022 [US2] Add `POST /api/cards/{id}/regenerate-audio` to
   `backend/src/main/java/com/ankitool/controller/CardController.java`. Implementation:
   load the card, call `TtsService` for every aspect whose source text is non-empty AND
   whose audio slot is `null`, persist the updated card, return the same DTO shape as
   PUT. Return `404` if the card does not exist; surface `400` if the card is not a
   vocabulary card.
-- [ ] T023 [P] [US2] Create `backend/src/main/resources/templates/vocabulary-back.html` —
+- [X] T023 [P] [US2] Create `backend/src/main/resources/templates/vocabulary-back.html` —
   full-card layout (spelling, reading, pitch accent, definition, examples). This replaces
   the old `vocabulary.html` template. No audio elements (back is for verification only).
-- [ ] T024 [P] [US2] Create `backend/src/main/resources/templates/vocabulary-front.html` —
+- [X] T024 [P] [US2] Create `backend/src/main/resources/templates/vocabulary-front.html` —
   single-aspect layout. Receives a model with `prompt: String` and `audioDataUrl: String?`
   (an inline `data:audio/mpeg;base64,...` URL). Render `<div class="anki-front__prompt">`
   for the text and an `<audio autoplay>` element only when `audioDataUrl` is non-null.
-- [ ] T025 [US2] Update `backend/src/main/java/com/ankitool/controller/RenderController.java`:
+- [X] T025 [US2] Update `backend/src/main/java/com/ankitool/controller/RenderController.java`:
   add `GET /render/{id}/front` and `GET /render/{id}/back` mappings; for the front,
   randomly pick one aspect from the non-empty set {spelling, reading, definition,
   one-of(examples)} via a Stream pipeline + `ThreadLocalRandom`, then base64-encode the
@@ -200,17 +200,17 @@ warning visible; re-enable network, click "Regenerate audio", verify the warning
   back, render `vocabulary-back.html` with the full card. Make the bare `GET /render/{id}`
   return the back side for vocabulary (safe default) and continue to render
   `general.html` for general cards. Keep the `Origin: null` CORS allowance.
-- [ ] T026 [P] [US2] Create `frontend/src/components/AudioWarningBadge.jsx` — a plain
+- [X] T026 [P] [US2] Create `frontend/src/components/AudioWarningBadge.jsx` — a plain
   functional component returning a small icon + tooltip ("Some audio is missing — open the
   card to regenerate"). Comment every JSX block per Constitution II.
-- [ ] T027 [US2] Update `frontend/src/components/CardListItem.jsx` to render
+- [X] T027 [US2] Update `frontend/src/components/CardListItem.jsx` to render
   `<AudioWarningBadge>` when the card's `hasMissingAudio` flag is true. Position the badge
   next to the spelling/definition row.
-- [ ] T028 [US2] Update `frontend/src/components/VocabularyForm.jsx` to (a) render a
+- [X] T028 [US2] Update `frontend/src/components/VocabularyForm.jsx` to (a) render a
   "Regenerate audio" button when the loaded card has `hasMissingAudio === true`; (b) on
   click, call the new `regenerateAudio(id)` API helper and refresh the card view with the
   response. Comment the conditional rendering and the async flow.
-- [ ] T029 [US2] Add `regenerateAudio(id)` to `frontend/src/services/api.js` POSTing to
+- [X] T029 [US2] Add `regenerateAudio(id)` to `frontend/src/services/api.js` POSTing to
   `/api/cards/{id}/regenerate-audio` and returning the parsed JSON.
 
 **Checkpoint**: US1 + US2 are fully demoable independently of US3-US5.
