@@ -369,7 +369,7 @@ scroll, all controls reachable with one thumb on mobile.
 
 **Purpose**: Wire-through verification and small follow-ups that span stories.
 
-- [ ] T052 Extend `backend/src/test/java/com/ankitool/service/CardServiceTest.java` with
+- [X] T052 Extend `backend/src/test/java/com/ankitool/service/CardServiceTest.java` with
   the new behaviours: tag normalisation on create + update, selective audio regeneration
   on update, audio failure tolerance (verifies card still saves when `TtsService` returns
   empty Optionals).
@@ -381,7 +381,7 @@ scroll, all controls reachable with one thumb on mobile.
   `specs/002-vocabulary-card-enhancements/quickstart.md` §4 (single-definition flow, tag
   autocomplete, search, front/back rendering in Anki, failure path, mobile). Capture any
   deviations as follow-up TODOs in the same file.
-- [ ] T055 [P] Remove the obsolete `backend/src/main/resources/templates/vocabulary.html`
+- [X] T055 [P] Remove the obsolete `backend/src/main/resources/templates/vocabulary.html`
   file (replaced by `vocabulary-front.html` + `vocabulary-back.html`) and confirm no
   remaining `@GetMapping` or template lookup references it.
 

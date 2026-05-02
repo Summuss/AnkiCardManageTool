@@ -21,10 +21,18 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(MethodArgumentNotValidException.class)
     @ResponseStatus(HttpStatus.BAD_REQUEST)
     public Map<String, String> handleValidation(MethodArgumentNotValidException ex) {
-        // Stream over field errors to build a single human-readable message
+        // Use defaultMessage only (matches the contract shape in api.md — no field prefix)
         String message = ex.getBindingResult().getFieldErrors().stream()
-                .map(err -> err.getField() + ": " + err.getDefaultMessage())
+                .map(err -> err.getDefaultMessage())
                 .collect(Collectors.joining(", "));
         return Map.of("error", "validation_failed", "message", message);
+    }
+
+    // IllegalArgumentException is thrown by TagService.normalize() when a blank tag
+    // reaches the service layer (defensive guard for callers that skip upstream filtering).
+    @ExceptionHandler(IllegalArgumentException.class)
+    @ResponseStatus(HttpStatus.BAD_REQUEST)
+    public Map<String, String> handleIllegalArgument(IllegalArgumentException ex) {
+        return Map.of("error", "validation_failed", "message", ex.getMessage());
     }
 }

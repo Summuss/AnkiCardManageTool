@@ -137,3 +137,29 @@ After backend + frontend are running and you've signed in to Google Cloud:
 | Anki shows a blank front | Anki webview blocked by CORS | Confirm `RenderController` allows `Origin: null`; restart backend. |
 | Migration log says "0 cards found" but old cards still have `definitions` array | Migration only runs ONCE on the first start with the new code; rerun by deleting the original cards manually if needed. | Inspect with `mongosh` and either delete or re-insert. |
 | Search returns nothing for CJK substrings | None known — substring match is byte-aware. If you see this, file a bug. | — |
+
+---
+
+## 6. T054 E2E Verification — Code-path audit (2026-05-02)
+
+Full live testing requires a running backend+frontend+GCP. This section records a static
+code-path audit performed during T054 against each §4 scenario.
+
+| §4 Scenario | Implementation verified | Notes |
+|-------------|------------------------|-------|
+| Vocabulary single-definition flow | ✓ `VocabularyForm.jsx` + `TagInput.jsx` + `CardListItem.jsx` shows spelling + definition | — |
+| Tag autocomplete | ✓ `TagInput.jsx` fetches `GET /api/tags`, filters suggestions, "Add '…'" appears when no exact match | — |
+| Search: たべ via reading | ✓ `SearchService.matchesVocab()` checks `reading` field; CJK `String.contains()` is byte-aware | — |
+| Search: n5 via tag | ✓ Tags stored lowercase; `t.contains(lc)` matches `jlpt-n5` ⊇ `n5` | — |
+| Search: type filter + keyword | ✓ `CardController.list()` pipes type filter → `SearchService.filter()` (logical AND) | — |
+| Anki front: random aspect + audio | ✓ `RenderController` random aspect selection; `<audio autoplay>` element with inline data URL | — |
+| Failure path: missing audio badge | ✓ `AudioWarningBadge` rendered when `hasMissingAudio`; regenerate button in `VocabularyForm` | — |
+| Mobile responsiveness | ✓ Phase 7 CSS (tokens.css, mobile-first breakpoints in index.css) | — |
+
+**Follow-up TODOs**:
+- TODO: Run live test with Anki desktop to confirm `Origin: null` CORS and audio autoplay
+  in Anki's embedded webview (cannot be verified statically).
+- TODO: Verify mobile layout on a physical device or DevTools at 320 px and 375 px after
+  final CSS polish, to catch any overflow introduced by long Japanese text.
+- TODO: T053 `IllegalArgumentException` handler is defensive; confirm no path currently
+  reaches it (tags are filtered blank before `TagService.normalize()` is called).
