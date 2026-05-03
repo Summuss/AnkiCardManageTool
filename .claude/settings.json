@@ -14,7 +14,8 @@
       "Bash(.specify/extensions/git/scripts/bash/create-new-feature.sh --json --short-name \"audio-field-controls\" \"Per-aspect audio controls: opt-out checkboxes and playback buttons for spelling/definition/examples; reading shares spelling audio\")",
       "Bash(.specify/extensions/git/scripts/bash/auto-commit.sh after_specify)",
       "Bash(git add *)",
-      "Bash(git commit -m ' *)"
+      "Bash(git commit -m ' *)",
+      "Bash(.specify/extensions/git/scripts/bash/create-new-feature.sh --json --short-name \"vocabulary-lookup\" \"Add vocabulary search/lookup feature with real-time API search and detailed word info filling on the create-card screen\")"
     ]
   }
 }
