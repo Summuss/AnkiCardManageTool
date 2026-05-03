@@ -18,6 +18,14 @@ public class GlobalExceptionHandler {
         return Map.of("error", "card_not_found", "message", ex.getMessage());
     }
 
+    // Thrown by AudioFetchController when the requested aspect has no stored audio
+    // (skip flag ON, prior TTS failure, empty source text, or out-of-range example index).
+    @ExceptionHandler(AudioNotFoundException.class)
+    @ResponseStatus(HttpStatus.NOT_FOUND)
+    public Map<String, String> handleAudioNotFound(AudioNotFoundException ex) {
+        return Map.of("error", "audio_not_found", "message", ex.getMessage());
+    }
+
     @ExceptionHandler(MethodArgumentNotValidException.class)
     @ResponseStatus(HttpStatus.BAD_REQUEST)
     public Map<String, String> handleValidation(MethodArgumentNotValidException ex) {

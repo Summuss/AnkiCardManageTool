@@ -18,7 +18,8 @@
 // in the next phase (US3) — for now, reading audio still works as-is.
 
 import { useState } from 'react'
-import { regenerateAudio } from '../services/api'
+import { regenerateAudio, audioUrl } from '../services/api'
+import AudioPlayButton from './AudioPlayButton'
 import TagInput from './TagInput'
 
 function VocabularyForm({ initialValue = {}, onSubmit }) {
@@ -146,15 +147,25 @@ function VocabularyForm({ initialValue = {}, onSubmit }) {
     <form className="form-stack" onSubmit={handleSubmit}>
 
       {/* spelling is required — the backend returns 400 if blank.
-          The skip-audio checkbox sits below the input so the form is keyboard-friendly. */}
+          The skip-audio checkbox sits below the input so the form is keyboard-friendly.
+          The ▶ play button (US2) appears inline next to the input only when the loaded
+          card already has stored spelling audio (audioStatus.spelling === "present"). */}
       <label className="field-label">
         <span className="field-label__text">Spelling (required)</span>
-        <input
-          className="field-control"
-          value={spelling}
-          onChange={e => setSpelling(e.target.value)}
-          required
-        />
+        <div className="field-control-row">
+          <input
+            className="field-control"
+            value={spelling}
+            onChange={e => setSpelling(e.target.value)}
+            required
+          />
+          {initialValue.id && initialValue.audioStatus?.spelling === 'present' && (
+            <AudioPlayButton
+              url={audioUrl(initialValue.id, 'spelling')}
+              label="play spelling audio"
+            />
+          )}
+        </div>
         <label className="skip-audio-toggle">
           <input
             type="checkbox"
@@ -190,12 +201,20 @@ function VocabularyForm({ initialValue = {}, onSubmit }) {
           One definition per card is the enforced data model (FR-001). */}
       <label className="field-label">
         <span className="field-label__text">Definition (required)</span>
-        <input
-          className="field-control"
-          value={definition}
-          onChange={e => setDefinition(e.target.value)}
-          required
-        />
+        <div className="field-control-row">
+          <input
+            className="field-control"
+            value={definition}
+            onChange={e => setDefinition(e.target.value)}
+            required
+          />
+          {initialValue.id && initialValue.audioStatus?.definition === 'present' && (
+            <AudioPlayButton
+              url={audioUrl(initialValue.id, 'definition')}
+              label="play definition audio"
+            />
+          )}
+        </div>
         <label className="skip-audio-toggle">
           <input
             type="checkbox"
@@ -225,6 +244,15 @@ function VocabularyForm({ initialValue = {}, onSubmit }) {
               onChange={e => updateExample(i, e.target.value)}
               placeholder={`example ${i + 1}`}
             />
+            {/* Per-example play button (US2). Only render when the loaded card has stored
+                audio for THIS example index. New examples added in the form session have
+                no audio status yet, so no play button appears until the next save. */}
+            {initialValue.id && initialValue.audioStatus?.examples?.[i] === 'present' && (
+              <AudioPlayButton
+                url={audioUrl(initialValue.id, `example/${i}`)}
+                label={`play example ${i + 1} audio`}
+              />
+            )}
             <label className="skip-audio-toggle">
               <input
                 type="checkbox"

@@ -304,6 +304,48 @@ button:focus-visible {
   min-width: 0;
 }
 
+/* Wraps an input with its inline play button so they sit on one row.
+   The input grows to fill remaining space; the button keeps its fixed footprint. */
+.field-control-row {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.field-control-row .field-control {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+/* Inline ▶ play button used by AudioPlayButton (feature 003 — US2).
+   Sits next to spelling / definition / example inputs whenever stored audio exists. */
+.audio-play-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-accent);
+  font-size: 0.95rem;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.audio-play-button:hover {
+  background: var(--color-surface-strong, var(--color-surface));
+  color: var(--color-accent-strong);
+}
+
+.audio-play-button:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
 /* Inline text-style button used for "Add example" / "remove example".
    Visually a hyperlink; semantically a button so screen readers handle it correctly. */
 .link-button {

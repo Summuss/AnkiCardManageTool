@@ -167,7 +167,7 @@ confirm three play buttons render. Click one — audio plays. Click it again mid
 audio restarts from the start (no overlap, no pause). Skip a definition's audio (US1)
 or use a card with prior TTS failure — the play button for that aspect is hidden.
 
-- [ ] T010 [US2] Add a new test class
+- [X] T010 [US2] Add a new test class
   `backend/src/test/java/com/ankitool/controller/AudioFetchControllerTest.java` using
   `@WebMvcTest(AudioFetchController.class)` plus `@MockBean CardService`. Required
   cases:
@@ -185,7 +185,7 @@ or use a card with prior TTS failure — the play button for that aspect is hidd
   - `getAudio_unknownCard_returns404` — `CardService.get` throws
     `CardNotFoundException`; GET returns 404 `card_not_found` (handled by
     GlobalExceptionHandler — verify the existing handler still applies).
-- [ ] T011 [US2] Create
+- [X] T011 [US2] Create
   `backend/src/main/java/com/ankitool/controller/AudioFetchController.java`
   implementing `GET /api/cards/{id}/audio/{aspect}` per
   `specs/003-audio-field-controls/contracts/api.md`. Use a `switch` expression on the
@@ -198,19 +198,19 @@ or use a card with prior TTS failure — the play button for that aspect is hidd
   numeric tail with `Integer.parseInt` inside a try-catch that maps `NumberFormatException`
   to `IllegalArgumentException`. Stream-friendly: use
   `Optional.ofNullable(...).map(...).orElseThrow(...)` rather than null checks.
-- [ ] T012 [US2] Add a matching `AudioNotFoundException` and an `@ExceptionHandler`
+- [X] T012 [US2] Add a matching `AudioNotFoundException` and an `@ExceptionHandler`
   in `backend/src/main/java/com/ankitool/exception/`:
   - New file `AudioNotFoundException.java` (extends `RuntimeException`).
   - Add a new handler method to
     `backend/src/main/java/com/ankitool/exception/GlobalExceptionHandler.java`
     returning `Map.of("error", "audio_not_found", "message", ex.getMessage())` with
     `@ResponseStatus(HttpStatus.NOT_FOUND)`.
-- [ ] T013 [P] [US2] Add a small helper
+- [X] T013 [P] [US2] Add a small helper
   `audioUrl(cardId, aspect)` to `frontend/src/services/api.js` that returns the
   fully-qualified URL string (no fetch — just URL construction, e.g.
   `${BASE_URL}/${cardId}/audio/${aspect}`). Aspect is a string like `"spelling"`,
   `"definition"`, or `"example/0"`. Document its purpose with a comment block.
-- [ ] T014 [P] [US2] Create a new React component
+- [X] T014 [P] [US2] Create a new React component
   `frontend/src/components/AudioPlayButton.jsx`. Requirements:
   - Props: `url: string` (audio URL), `label: string` (used as `aria-label`).
   - State: `useRef` holding an `Audio` instance, lazily created on first click.
@@ -220,7 +220,7 @@ or use a card with prior TTS failure — the play button for that aspect is hidd
     styling using existing `tokens.css` variables.
   - Keyboard accessibility: native `<button>` already handles Enter/Space (FR-011).
   - Comment every non-trivial JSX block per Constitution II.
-- [ ] T015 [US2] Wire `AudioPlayButton` into
+- [X] T015 [US2] Wire `AudioPlayButton` into
   `frontend/src/components/VocabularyForm.jsx`:
   - Import `AudioPlayButton` and `audioUrl`.
   - For each aspect (`spelling`, `definition`, each example) check the `audioStatus`

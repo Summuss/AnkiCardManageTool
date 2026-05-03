@@ -64,6 +64,22 @@ export async function deleteCard(id) {
     await fetch(`${BASE_URL}/${id}`, { method: 'DELETE' });
 }
 
+// Build the URL for fetching one aspect's audio bytes from the backend.
+// Used by the inline play buttons in VocabularyForm — the AudioPlayButton component
+// receives this URL string and feeds it directly to a HTML5 Audio element.
+//
+// aspect must be one of:
+//   "spelling"
+//   "definition"
+//   "example/<index>"   (zero-based, e.g. "example/0", "example/1", ...)
+//
+// The backend endpoint is implemented by AudioFetchController and returns
+// 200 with the raw audio bytes + correct Content-Type, 404 audio_not_found
+// when the aspect has no stored clip, or 400 for malformed aspects.
+export function audioUrl(cardId, aspect) {
+    return `${BASE_URL}/${cardId}/audio/${aspect}`
+}
+
 // Trigger re-generation of missing audio for a vocabulary card.
 // POSTs to /api/cards/{id}/regenerate-audio and returns the updated card object
 // (including the refreshed audioStatus and hasMissingAudio fields).
