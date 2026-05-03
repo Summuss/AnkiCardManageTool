@@ -37,6 +37,13 @@ public class VocabularyCardResponse {
     private String definition;
     private List<String> examples;
 
+    // --- Skip-audio flags (feature 003 — US1).
+    // The frontend uses these to re-populate the per-aspect skip checkboxes when re-opening
+    // the form. A skipped aspect's audioStatus is forced to "not-applicable" below.
+    private boolean spellingAudioSkip;
+    private boolean definitionAudioSkip;
+    private List<Boolean> exampleAudioSkips;
+
     // --- Derived audio status ---
     private AudioStatus audioStatus;
     private boolean hasMissingAudio;
@@ -60,14 +67,28 @@ public class VocabularyCardResponse {
         r.definition = vc.getDefinition();
         r.examples = vc.getExamples();
 
-        // Compute per-aspect status strings.
-        String spellingStatus = aspectStatus(vc.getSpelling(), vc.getSpellingAudio());
+        // Carry skip flags through to the response so the form can re-populate.
+        r.spellingAudioSkip = vc.isSpellingAudioSkip();
+        r.definitionAudioSkip = vc.isDefinitionAudioSkip();
+        r.exampleAudioSkips = vc.getExampleAudioSkips();
+
+        // Compute per-aspect status strings. A skipped aspect ALWAYS reports
+        // "not-applicable" (FR-006 — skipped aspects are excluded from the missing-audio warning).
+        String spellingStatus = vc.isSpellingAudioSkip()
+                ? "not-applicable"
+                : aspectStatus(vc.getSpelling(), vc.getSpellingAudio());
         String readingStatus  = aspectStatus(vc.getReading(),  vc.getReadingAudio());
-        String defStatus      = aspectStatus(vc.getDefinition(), vc.getDefinitionAudio());
+        String defStatus      = vc.isDefinitionAudioSkip()
+                ? "not-applicable"
+                : aspectStatus(vc.getDefinition(), vc.getDefinitionAudio());
 
         List<AudioClip> exampleAudios = vc.getExampleAudios();
+        List<Boolean>   exSkips       = vc.getExampleAudioSkips();
         List<String> examplesStatus = IntStream.range(0, vc.getExamples().size())
                 .mapToObj(i -> {
+                    if (exSkips != null && i < exSkips.size() && Boolean.TRUE.equals(exSkips.get(i))) {
+                        return "not-applicable";
+                    }
                     String exText  = vc.getExamples().get(i);
                     AudioClip clip = i < exampleAudios.size() ? exampleAudios.get(i) : null;
                     return aspectStatus(exText, clip);
@@ -103,6 +124,9 @@ public class VocabularyCardResponse {
     public String getPitchAccent() { return pitchAccent; }
     public String getDefinition() { return definition; }
     public List<String> getExamples() { return examples; }
+    public boolean isSpellingAudioSkip() { return spellingAudioSkip; }
+    public boolean isDefinitionAudioSkip() { return definitionAudioSkip; }
+    public List<Boolean> getExampleAudioSkips() { return exampleAudioSkips; }
     public AudioStatus getAudioStatus() { return audioStatus; }
     public boolean isHasMissingAudio() { return hasMissingAudio; }
 

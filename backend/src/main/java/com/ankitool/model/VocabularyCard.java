@@ -51,6 +51,24 @@ public class VocabularyCard extends Card {
     // Always the same length as examples (padded with nulls if necessary).
     private List<AudioClip> exampleAudios = new ArrayList<>();
 
+    // Per-aspect "skip audio" flags (feature 003 — FR-001..FR-007).
+    // When a flag is true, TTS is never called for that aspect during create,
+    // update, or regenerate, and any previously stored audio is cleared on save.
+    // All three default to false (audio enabled), matching the unchecked-by-default
+    // checkbox state in the edit form. Reading has no skip flag because reading
+    // shares spelling's audio (FR-012).
+
+    // Skip flag for spelling. true = no TTS for spelling, spellingAudio kept null.
+    private boolean spellingAudioSkip;
+
+    // Skip flag for definition. true = no TTS for definition, definitionAudio kept null.
+    private boolean definitionAudioSkip;
+
+    // Parallel list to examples — index i is the skip flag for examples.get(i).
+    // Service layer (CardService.normalizeExampleSkips) defensively pads with false
+    // or truncates so length always matches examples.size() before any audio work.
+    private List<Boolean> exampleAudioSkips = new ArrayList<>();
+
     public String getSpelling() { return spelling; }
     public void setSpelling(String spelling) { this.spelling = spelling; }
 
@@ -77,4 +95,13 @@ public class VocabularyCard extends Card {
 
     public List<AudioClip> getExampleAudios() { return exampleAudios; }
     public void setExampleAudios(List<AudioClip> exampleAudios) { this.exampleAudios = exampleAudios != null ? exampleAudios : new ArrayList<>(); }
+
+    public boolean isSpellingAudioSkip() { return spellingAudioSkip; }
+    public void setSpellingAudioSkip(boolean spellingAudioSkip) { this.spellingAudioSkip = spellingAudioSkip; }
+
+    public boolean isDefinitionAudioSkip() { return definitionAudioSkip; }
+    public void setDefinitionAudioSkip(boolean definitionAudioSkip) { this.definitionAudioSkip = definitionAudioSkip; }
+
+    public List<Boolean> getExampleAudioSkips() { return exampleAudioSkips; }
+    public void setExampleAudioSkips(List<Boolean> exampleAudioSkips) { this.exampleAudioSkips = exampleAudioSkips != null ? exampleAudioSkips : new ArrayList<>(); }
 }

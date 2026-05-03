@@ -58,6 +58,7 @@ public class CardService {
         card.setUpdatedAt(now);
         normalizeTags(card);
         if (card instanceof VocabularyCard vc) {
+            normalizeExampleSkips(vc);
             generateAllAudio(vc);
         }
         return repository.save(card);
@@ -76,6 +77,7 @@ public class CardService {
         incoming.setUpdatedAt(Instant.now());
         normalizeTags(incoming);
         if (incoming instanceof VocabularyCard incomingVc && existing instanceof VocabularyCard existingVc) {
+            normalizeExampleSkips(incomingVc);
             regenerateChangedAudio(incomingVc, existingVc);
         }
         return repository.save(incoming);
@@ -96,29 +98,36 @@ public class CardService {
      */
     void generateAllAudio(VocabularyCard vc) {
         // Build the aspect-text map for the three named fields.
+        // Skip flag gates each entry: when ON, we never call TTS for that aspect (FR-004).
         Map<String, String> aspects = new HashMap<>();
-        if (isNonEmpty(vc.getSpelling()))    aspects.put("spelling",    vc.getSpelling());
-        if (isNonEmpty(vc.getReading()))     aspects.put("reading",     vc.getReading());
-        if (isNonEmpty(vc.getDefinition()))  aspects.put("definition",  vc.getDefinition());
+        if (isNonEmpty(vc.getSpelling())   && !vc.isSpellingAudioSkip())   aspects.put("spelling",   vc.getSpelling());
+        if (isNonEmpty(vc.getReading()))                                   aspects.put("reading",    vc.getReading());
+        if (isNonEmpty(vc.getDefinition()) && !vc.isDefinitionAudioSkip()) aspects.put("definition", vc.getDefinition());
 
         // Add example aspects as indexed keys so we can fan-out and fan-in correctly.
+        // Per-example skip flag gates each entry the same way.
         List<String> examples = vc.getExamples();
+        List<Boolean> exSkips = vc.getExampleAudioSkips();
         IntStream.range(0, examples.size())
-                .filter(i -> isNonEmpty(examples.get(i)))
+                .filter(i -> isNonEmpty(examples.get(i)) && !skipForExample(exSkips, i))
                 .forEach(i -> aspects.put("example_" + i, examples.get(i)));
 
-        if (aspects.isEmpty()) return;
+        // Even with empty aspects we still need to ensure named-field assignments
+        // honour the skip flags (e.g. existing in-memory audio cleared if skip toggled ON).
+        Map<String, Optional<AudioClip>> results = aspects.isEmpty()
+                ? Map.of()
+                : ttsService.synthesizeAll(aspects);
 
-        Map<String, Optional<AudioClip>> results = ttsService.synthesizeAll(aspects);
+        // Assign the named fields. Skipped aspects always end up null regardless of result map.
+        vc.setSpellingAudio(  vc.isSpellingAudioSkip()   ? null : results.getOrDefault("spelling",   Optional.empty()).orElse(null));
+        vc.setReadingAudio(   results.getOrDefault("reading",    Optional.empty()).orElse(null));
+        vc.setDefinitionAudio(vc.isDefinitionAudioSkip() ? null : results.getOrDefault("definition", Optional.empty()).orElse(null));
 
-        // Assign the named fields.
-        vc.setSpellingAudio(results.getOrDefault("spelling",    Optional.empty()).orElse(null));
-        vc.setReadingAudio( results.getOrDefault("reading",     Optional.empty()).orElse(null));
-        vc.setDefinitionAudio(results.getOrDefault("definition", Optional.empty()).orElse(null));
-
-        // Rebuild the exampleAudios list in index order.
+        // Rebuild the exampleAudios list in index order — skipped indices stay null.
         List<AudioClip> exampleAudios = IntStream.range(0, examples.size())
-                .mapToObj(i -> results.getOrDefault("example_" + i, Optional.empty()).orElse(null))
+                .mapToObj(i -> skipForExample(exSkips, i)
+                        ? null
+                        : results.getOrDefault("example_" + i, Optional.empty()).orElse(null))
                 .collect(Collectors.toCollection(ArrayList::new));
         vc.setExampleAudios(exampleAudios);
     }
@@ -135,20 +144,26 @@ public class CardService {
      */
     void regenerateChangedAudio(VocabularyCard incoming, VocabularyCard existing) {
         // Build aspects that need regeneration.
+        // Skip flag wins: a skipped aspect is never queued AND its audio is forced to null
+        // (this satisfies FR-005 — toggling OFF→ON deletes any previously stored audio).
         Map<String, String> toRegen = new HashMap<>();
 
-        if (needsRegen(incoming.getSpelling(), existing.getSpelling(), existing.getSpellingAudio()))
+        if (!incoming.isSpellingAudioSkip()
+                && needsRegen(incoming.getSpelling(), existing.getSpelling(), existing.getSpellingAudio()))
             toRegen.put("spelling", incoming.getSpelling());
         if (needsRegen(incoming.getReading(), existing.getReading(), existing.getReadingAudio()))
             toRegen.put("reading", incoming.getReading());
-        if (needsRegen(incoming.getDefinition(), existing.getDefinition(), existing.getDefinitionAudio()))
+        if (!incoming.isDefinitionAudioSkip()
+                && needsRegen(incoming.getDefinition(), existing.getDefinition(), existing.getDefinitionAudio()))
             toRegen.put("definition", incoming.getDefinition());
 
         List<String> newExamples = incoming.getExamples();
         List<String> oldExamples = existing.getExamples();
         List<AudioClip> oldAudios = existing.getExampleAudios();
+        List<Boolean>   newSkips  = incoming.getExampleAudioSkips();
 
         IntStream.range(0, newExamples.size()).forEach(i -> {
+            if (skipForExample(newSkips, i)) return; // skipped → no TTS call
             String newText = newExamples.get(i);
             String oldText = i < oldExamples.size() ? oldExamples.get(i) : null;
             AudioClip oldAudio = i < oldAudios.size() ? oldAudios.get(i) : null;
@@ -162,22 +177,27 @@ public class CardService {
                 ? Map.of()
                 : ttsService.synthesizeAll(toRegen);
 
-        // Resolve spelling audio.
+        // Resolve spelling audio. Skip ON → final audio is null (deletes any prior clip on save).
         incoming.setSpellingAudio(
-                resolveAudio("spelling", results, existing.getSpellingAudio(),
-                        incoming.getSpelling(), existing.getSpelling()));
+                incoming.isSpellingAudioSkip()
+                        ? null
+                        : resolveAudio("spelling", results, existing.getSpellingAudio(),
+                                incoming.getSpelling(), existing.getSpelling()));
         // Resolve reading audio.
         incoming.setReadingAudio(
                 resolveAudio("reading", results, existing.getReadingAudio(),
                         incoming.getReading(), existing.getReading()));
         // Resolve definition audio.
         incoming.setDefinitionAudio(
-                resolveAudio("definition", results, existing.getDefinitionAudio(),
-                        incoming.getDefinition(), existing.getDefinition()));
+                incoming.isDefinitionAudioSkip()
+                        ? null
+                        : resolveAudio("definition", results, existing.getDefinitionAudio(),
+                                incoming.getDefinition(), existing.getDefinition()));
 
-        // Rebuild exampleAudios: carry existing audio for unchanged entries, use result for changed.
+        // Rebuild exampleAudios: skipped → null; otherwise carry existing or use new result.
         List<AudioClip> newAudios = IntStream.range(0, newExamples.size())
                 .mapToObj(i -> {
+                    if (skipForExample(newSkips, i)) return null;
                     String key = "example_" + i;
                     if (results.containsKey(key)) {
                         // This example was queued for regen — use the result (may be null on failure).
@@ -220,20 +240,22 @@ public class CardService {
      * Used by the /regenerate-audio endpoint.
      */
     public void generateAllAudioForMissing(VocabularyCard vc) {
-        // Build aspects map — only missing slots.
+        // Build aspects map — only missing slots, and only those that are NOT skipped (FR-004).
         Map<String, String> aspects = new HashMap<>();
-        if (isNonEmpty(vc.getSpelling()) && vc.getSpellingAudio() == null)
+        if (isNonEmpty(vc.getSpelling()) && vc.getSpellingAudio() == null && !vc.isSpellingAudioSkip())
             aspects.put("spelling", vc.getSpelling());
         if (isNonEmpty(vc.getReading()) && vc.getReadingAudio() == null)
             aspects.put("reading", vc.getReading());
-        if (isNonEmpty(vc.getDefinition()) && vc.getDefinitionAudio() == null)
+        if (isNonEmpty(vc.getDefinition()) && vc.getDefinitionAudio() == null && !vc.isDefinitionAudioSkip())
             aspects.put("definition", vc.getDefinition());
 
         List<String> examples = vc.getExamples();
         List<AudioClip> existingAudios = vc.getExampleAudios();
+        List<Boolean>   exSkips        = vc.getExampleAudioSkips();
         IntStream.range(0, examples.size())
-                .filter(i -> isNonEmpty(examples.get(i)) &&
-                             (i >= existingAudios.size() || existingAudios.get(i) == null))
+                .filter(i -> isNonEmpty(examples.get(i))
+                             && (i >= existingAudios.size() || existingAudios.get(i) == null)
+                             && !skipForExample(exSkips, i))
                 .forEach(i -> aspects.put("example_" + i, examples.get(i)));
 
         if (aspects.isEmpty()) return;
@@ -270,6 +292,24 @@ public class CardService {
 
     private boolean isNonEmpty(String s) {
         return s != null && !s.isBlank();
+    }
+
+    // Pads or truncates exampleAudioSkips so it matches examples.size() exactly.
+    // Missing tail entries default to false (audio enabled). Called by create() and update()
+    // before any audio work so downstream code can index into both lists safely.
+    private void normalizeExampleSkips(VocabularyCard vc) {
+        int target = vc.getExamples().size();
+        List<Boolean> current = vc.getExampleAudioSkips();
+        // Build a fresh list from the existing entries (truncated) plus padding to `target`.
+        List<Boolean> aligned = IntStream.range(0, target)
+                .mapToObj(i -> i < current.size() && current.get(i) != null ? current.get(i) : Boolean.FALSE)
+                .collect(Collectors.toCollection(ArrayList::new));
+        vc.setExampleAudioSkips(aligned);
+    }
+
+    // Returns true iff the per-example skip flag at index i is set (defensively false otherwise).
+    private boolean skipForExample(List<Boolean> exSkips, int i) {
+        return exSkips != null && i < exSkips.size() && Boolean.TRUE.equals(exSkips.get(i));
     }
 
     // Normalize all tags on a card in-place: trim, lowercase, and deduplicate.

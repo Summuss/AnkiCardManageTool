@@ -267,6 +267,59 @@ button:focus-visible {
   color: var(--color-text-muted);
 }
 
+/* Per-aspect "skip audio" toggle (feature 003).
+   Sits below an input/textarea and inside the parent <label>. The nested checkbox
+   keeps clicks scoped to itself rather than bubbling to the parent label. */
+.skip-audio-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-1);
+  font-size: 0.875rem;
+  color: var(--color-text-muted);
+  cursor: pointer;
+}
+
+/* Examples fieldset and per-example row (feature 003 — replaces the old textarea
+   so each example can carry its own skip-audio checkbox). */
+.examples-fieldset {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: var(--space-3);
+  margin: 0;
+}
+
+.example-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  align-items: center;
+}
+
+.example-row .field-control {
+  flex: 1 1 200px;
+  min-width: 0;
+}
+
+/* Inline text-style button used for "Add example" / "remove example".
+   Visually a hyperlink; semantically a button so screen readers handle it correctly. */
+.link-button {
+  background: none;
+  border: none;
+  padding: 0;
+  color: var(--color-accent);
+  text-decoration: underline;
+  cursor: pointer;
+  font: inherit;
+}
+
+.link-button:hover {
+  color: var(--color-accent-strong);
+}
+
 .empty-state,
 .loading-state {
   margin-top: var(--space-8);

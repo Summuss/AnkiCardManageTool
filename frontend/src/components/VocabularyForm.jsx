@@ -3,10 +3,19 @@
 // Props:
 //   initialValue  — object pre-populating the fields; defaults to {} for create mode.
 //                   Shape: { spelling, reading, pitchAccent, definition, examples[], tags[],
-//                            hasMissingAudio, id }
+//                            hasMissingAudio, id,
+//                            spellingAudioSkip, definitionAudioSkip, exampleAudioSkips[] }
 //                   Note: v2 API uses singular "definition" (string), not "definitions" (array).
 //   onSubmit      — callback called with the assembled card data object when the form is saved.
 //                   The parent page (CardFormPage) is responsible for the actual API call.
+//
+// Feature 003 (US1) adds three "skip audio" checkboxes:
+//   - one next to spelling
+//   - one next to definition
+//   - one next to EACH example
+// When checked, the backend never calls TTS for that aspect and clears any prior audio
+// on save. The reading field has no skip checkbox because reading reuses spelling's audio
+// in the next phase (US3) — for now, reading audio still works as-is.
 
 import { useState } from 'react'
 import { regenerateAudio } from '../services/api'
@@ -28,12 +37,23 @@ function VocabularyForm({ initialValue = {}, onSubmit }) {
   // are stored as separate VocabularyCard instances to sharpen spaced-repetition recall.
   const [definition, setDefinition] = useState(initialValue.definition ?? '')
 
-  // examplesText — one example sentence per line.
-  // We join the backend array into a newline-separated string on load
-  // and split it back into an array on submit.
-  const [examplesText, setExamplesText] = useState(
-    (initialValue.examples ?? []).join('\n')
-  )
+  // examples — array of sentence strings, one entry per row in the form below.
+  // Replaces the previous single textarea so each example can carry its own skip flag.
+  const [examples, setExamples] = useState(initialValue.examples ?? [])
+
+  // exampleAudioSkips — parallel boolean array. exampleAudioSkips[i] controls whether
+  // TTS is run for examples[i]. Padded with `false` (audio enabled) so the array length
+  // always matches examples.length even when initialValue carries a shorter list.
+  const [exampleAudioSkips, setExampleAudioSkips] = useState(() => {
+    const incoming = initialValue.exampleAudioSkips ?? []
+    const target  = initialValue.examples?.length ?? 0
+    // Pad the shorter list with `false`; truncate if longer.
+    return Array.from({ length: target }, (_, i) => incoming[i] === true)
+  })
+
+  // Per-aspect skip flags for spelling and definition. Default OFF (audio enabled).
+  const [spellingAudioSkip, setSpellingAudioSkip] = useState(initialValue.spellingAudioSkip === true)
+  const [definitionAudioSkip, setDefinitionAudioSkip] = useState(initialValue.definitionAudioSkip === true)
 
   // tags — array of normalised tag strings attached to this card.
   // The backend normalises (lowercase+trim) on save; the form sends them as-is.
@@ -48,10 +68,46 @@ function VocabularyForm({ initialValue = {}, onSubmit }) {
   // regenStatus — feedback text shown next to the regenerate button ("Regenerating…" / "Done").
   const [regenStatus, setRegenStatus] = useState('')
 
+  // --- Helpers for the parallel examples + skip arrays.
+  // The form is responsible for keeping examples.length === exampleAudioSkips.length
+  // at all times so the backend can rely on positional alignment (FR-007a).
+
+  // Append a new empty example with skip = false.
+  function addExample() {
+    setExamples(prev => [...prev, ''])
+    setExampleAudioSkips(prev => [...prev, false])
+  }
+
+  // Remove the example (and its skip flag) at index i. Both arrays stay aligned.
+  function removeExample(i) {
+    setExamples(prev => prev.filter((_, idx) => idx !== i))
+    setExampleAudioSkips(prev => prev.filter((_, idx) => idx !== i))
+  }
+
+  // Update a single example's text by index without touching its skip flag.
+  function updateExample(i, value) {
+    setExamples(prev => prev.map((s, idx) => (idx === i ? value : s)))
+  }
+
+  // Toggle the skip flag for a single example by index.
+  function toggleExampleSkip(i) {
+    setExampleAudioSkips(prev => prev.map((b, idx) => (idx === i ? !b : b)))
+  }
+
   // handleSubmit prevents the native browser form submission (which would reload the page),
   // assembles a plain object from state, and passes it up to the parent via onSubmit.
   function handleSubmit(e) {
     e.preventDefault()
+    // Drop any examples whose text is blank — and drop the matching skip flag at the same index
+    // so the two arrays stay aligned when the backend validates them.
+    const cleanedExamples = []
+    const cleanedSkips    = []
+    examples.forEach((s, i) => {
+      if (s.trim() !== '') {
+        cleanedExamples.push(s)
+        cleanedSkips.push(exampleAudioSkips[i] === true)
+      }
+    })
     onSubmit({
       type: 'VOCABULARY',
       spelling,
@@ -59,9 +115,12 @@ function VocabularyForm({ initialValue = {}, onSubmit }) {
       pitchAccent,
       // v2 API contract: singular "definition" string, not the former "definitions" array.
       definition,
-      // split textarea by newline, discard blank lines
-      examples: examplesText.split('\n').filter(s => s.trim() !== ''),
+      examples: cleanedExamples,
       tags,
+      // Feature 003: skip-audio flags. Reading has none — it shares spelling audio (US3).
+      spellingAudioSkip,
+      definitionAudioSkip,
+      exampleAudioSkips: cleanedSkips,
     })
   }
 
@@ -86,7 +145,8 @@ function VocabularyForm({ initialValue = {}, onSubmit }) {
     // keystroke calls the matching setter so React stays in sync with what the user types.
     <form className="form-stack" onSubmit={handleSubmit}>
 
-      {/* spelling is required — the backend returns 400 if blank */}
+      {/* spelling is required — the backend returns 400 if blank.
+          The skip-audio checkbox sits below the input so the form is keyboard-friendly. */}
       <label className="field-label">
         <span className="field-label__text">Spelling (required)</span>
         <input
@@ -95,9 +155,18 @@ function VocabularyForm({ initialValue = {}, onSubmit }) {
           onChange={e => setSpelling(e.target.value)}
           required
         />
+        <label className="skip-audio-toggle">
+          <input
+            type="checkbox"
+            checked={spellingAudioSkip}
+            onChange={e => setSpellingAudioSkip(e.target.checked)}
+          />
+          <span>skip audio for spelling</span>
+        </label>
       </label>
 
-      {/* reading — hiragana or katakana pronunciation */}
+      {/* reading — hiragana or katakana pronunciation. No skip checkbox; reading
+          shares spelling audio (US3 — feature 003). */}
       <label className="field-label">
         <span className="field-label__text">Reading</span>
         <input
@@ -118,8 +187,7 @@ function VocabularyForm({ initialValue = {}, onSubmit }) {
       </label>
 
       {/* definition — a single text input, not a textarea.
-          One definition per card is the enforced data model (FR-001).
-          Create separate cards for words with multiple meanings. */}
+          One definition per card is the enforced data model (FR-001). */}
       <label className="field-label">
         <span className="field-label__text">Definition (required)</span>
         <input
@@ -128,18 +196,58 @@ function VocabularyForm({ initialValue = {}, onSubmit }) {
           onChange={e => setDefinition(e.target.value)}
           required
         />
+        <label className="skip-audio-toggle">
+          <input
+            type="checkbox"
+            checked={definitionAudioSkip}
+            onChange={e => setDefinitionAudioSkip(e.target.checked)}
+          />
+          <span>skip audio for definition</span>
+        </label>
       </label>
 
-      {/* examples — user types one example sentence per line */}
-      <label className="field-label">
-        <span className="field-label__text">Examples (one per line)</span>
-        <textarea
-          className="field-control"
-          value={examplesText}
-          onChange={e => setExamplesText(e.target.value)}
-          rows={4}
-        />
-      </label>
+      {/* examples — one row per example sentence. Each row has its own text input,
+          its own skip-audio checkbox, and a remove button. The "Add example" button
+          appends a fresh empty row.
+          Replaces the old textarea so per-example skip flags are positional with
+          the example list (FR-007a). */}
+      <fieldset className="examples-fieldset">
+        <legend className="field-label__text">Examples</legend>
+
+        {examples.map((text, i) => (
+          // The index is acceptable as a key here because rows are append-only on add
+          // and we always remove an index together with its skip flag, so positional
+          // identity is stable enough for this small list.
+          <div key={i} className="example-row">
+            <input
+              className="field-control"
+              value={text}
+              onChange={e => updateExample(i, e.target.value)}
+              placeholder={`example ${i + 1}`}
+            />
+            <label className="skip-audio-toggle">
+              <input
+                type="checkbox"
+                checked={exampleAudioSkips[i] === true}
+                onChange={() => toggleExampleSkip(i)}
+              />
+              <span>skip audio</span>
+            </label>
+            <button
+              type="button"
+              className="link-button"
+              onClick={() => removeExample(i)}
+              aria-label={`remove example ${i + 1}`}
+            >
+              remove
+            </button>
+          </div>
+        ))}
+
+        <button type="button" className="link-button" onClick={addExample}>
+          + Add example
+        </button>
+      </fieldset>
 
       {/* Tags — chip combobox for attaching zero or more tags to this card.
           TagInput fetches existing suggestions on mount and lets the user create new tags. */}
