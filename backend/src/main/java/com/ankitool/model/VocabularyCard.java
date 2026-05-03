@@ -38,10 +38,8 @@ public class VocabularyCard extends Card {
     private List<String> examples = new ArrayList<>();
 
     // Audio for the spelling field; null if TTS has not yet been called or failed.
+    // Reading shares this clip via the Anki front renderer (US3 / FR-014).
     private AudioClip spellingAudio;
-
-    // Audio for the reading field; null if TTS has not yet been called or failed.
-    private AudioClip readingAudio;
 
     // Audio for the definition field; null if TTS has not yet been called or failed.
     private AudioClip definitionAudio;
@@ -86,9 +84,6 @@ public class VocabularyCard extends Card {
 
     public AudioClip getSpellingAudio() { return spellingAudio; }
     public void setSpellingAudio(AudioClip spellingAudio) { this.spellingAudio = spellingAudio; }
-
-    public AudioClip getReadingAudio() { return readingAudio; }
-    public void setReadingAudio(AudioClip readingAudio) { this.readingAudio = readingAudio; }
 
     public AudioClip getDefinitionAudio() { return definitionAudio; }
     public void setDefinitionAudio(AudioClip definitionAudio) { this.definitionAudio = definitionAudio; }

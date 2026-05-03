@@ -74,10 +74,12 @@ public class VocabularyCardResponse {
 
         // Compute per-aspect status strings. A skipped aspect ALWAYS reports
         // "not-applicable" (FR-006 — skipped aspects are excluded from the missing-audio warning).
+        // Reading is always "not-applicable" (US3 — reading has no separate audio storage;
+        // the Anki front renderer falls back to spelling audio when it picks reading).
         String spellingStatus = vc.isSpellingAudioSkip()
                 ? "not-applicable"
                 : aspectStatus(vc.getSpelling(), vc.getSpellingAudio());
-        String readingStatus  = aspectStatus(vc.getReading(),  vc.getReadingAudio());
+        String readingStatus  = "not-applicable";
         String defStatus      = vc.isDefinitionAudioSkip()
                 ? "not-applicable"
                 : aspectStatus(vc.getDefinition(), vc.getDefinitionAudio());

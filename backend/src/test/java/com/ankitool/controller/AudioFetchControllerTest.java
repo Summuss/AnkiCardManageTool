@@ -136,12 +136,13 @@ class AudioFetchControllerTest {
     }
 
     private VocabularyCard vocabularyWithAudios(AudioClip spelling, AudioClip reading, AudioClip definition) {
+        // Reading is accepted as a parameter for call-site clarity but not stored separately —
+        // post-US3, reading shares spelling's audio. The parameter is intentionally ignored.
         VocabularyCard vc = new VocabularyCard();
         vc.setSpelling("食べる");
         vc.setReading("たべる");
         vc.setDefinition("to eat");
         vc.setSpellingAudio(spelling);
-        vc.setReadingAudio(reading);
         vc.setDefinitionAudio(definition);
         return vc;
     }

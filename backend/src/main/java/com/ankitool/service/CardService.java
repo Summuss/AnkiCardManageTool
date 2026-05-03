@@ -97,11 +97,11 @@ public class CardService {
      * Operates on the card in place; never throws even if TTS fails entirely.
      */
     void generateAllAudio(VocabularyCard vc) {
-        // Build the aspect-text map for the three named fields.
+        // Build the aspect-text map for the audio-bearing named fields (US3: reading removed —
+        // it shares spelling's audio at render time, so no separate TTS call is made).
         // Skip flag gates each entry: when ON, we never call TTS for that aspect (FR-004).
         Map<String, String> aspects = new HashMap<>();
         if (isNonEmpty(vc.getSpelling())   && !vc.isSpellingAudioSkip())   aspects.put("spelling",   vc.getSpelling());
-        if (isNonEmpty(vc.getReading()))                                   aspects.put("reading",    vc.getReading());
         if (isNonEmpty(vc.getDefinition()) && !vc.isDefinitionAudioSkip()) aspects.put("definition", vc.getDefinition());
 
         // Add example aspects as indexed keys so we can fan-out and fan-in correctly.
@@ -120,7 +120,6 @@ public class CardService {
 
         // Assign the named fields. Skipped aspects always end up null regardless of result map.
         vc.setSpellingAudio(  vc.isSpellingAudioSkip()   ? null : results.getOrDefault("spelling",   Optional.empty()).orElse(null));
-        vc.setReadingAudio(   results.getOrDefault("reading",    Optional.empty()).orElse(null));
         vc.setDefinitionAudio(vc.isDefinitionAudioSkip() ? null : results.getOrDefault("definition", Optional.empty()).orElse(null));
 
         // Rebuild the exampleAudios list in index order — skipped indices stay null.
@@ -151,11 +150,10 @@ public class CardService {
         if (!incoming.isSpellingAudioSkip()
                 && needsRegen(incoming.getSpelling(), existing.getSpelling(), existing.getSpellingAudio()))
             toRegen.put("spelling", incoming.getSpelling());
-        if (needsRegen(incoming.getReading(), existing.getReading(), existing.getReadingAudio()))
-            toRegen.put("reading", incoming.getReading());
         if (!incoming.isDefinitionAudioSkip()
                 && needsRegen(incoming.getDefinition(), existing.getDefinition(), existing.getDefinitionAudio()))
             toRegen.put("definition", incoming.getDefinition());
+        // Reading deliberately omitted (US3 — reading shares spelling's audio at render time).
 
         List<String> newExamples = incoming.getExamples();
         List<String> oldExamples = existing.getExamples();
@@ -183,10 +181,7 @@ public class CardService {
                         ? null
                         : resolveAudio("spelling", results, existing.getSpellingAudio(),
                                 incoming.getSpelling(), existing.getSpelling()));
-        // Resolve reading audio.
-        incoming.setReadingAudio(
-                resolveAudio("reading", results, existing.getReadingAudio(),
-                        incoming.getReading(), existing.getReading()));
+        // Reading no longer has its own audio (US3) — nothing to resolve here.
         // Resolve definition audio.
         incoming.setDefinitionAudio(
                 incoming.isDefinitionAudioSkip()
@@ -244,10 +239,9 @@ public class CardService {
         Map<String, String> aspects = new HashMap<>();
         if (isNonEmpty(vc.getSpelling()) && vc.getSpellingAudio() == null && !vc.isSpellingAudioSkip())
             aspects.put("spelling", vc.getSpelling());
-        if (isNonEmpty(vc.getReading()) && vc.getReadingAudio() == null)
-            aspects.put("reading", vc.getReading());
         if (isNonEmpty(vc.getDefinition()) && vc.getDefinitionAudio() == null && !vc.isDefinitionAudioSkip())
             aspects.put("definition", vc.getDefinition());
+        // Reading deliberately omitted (US3 — reading shares spelling's audio at render time).
 
         List<String> examples = vc.getExamples();
         List<AudioClip> existingAudios = vc.getExampleAudios();
@@ -265,10 +259,9 @@ public class CardService {
         // Apply results for named fields (only overwrite if regenerated).
         if (results.containsKey("spelling"))
             vc.setSpellingAudio(results.get("spelling").orElse(null));
-        if (results.containsKey("reading"))
-            vc.setReadingAudio(results.get("reading").orElse(null));
         if (results.containsKey("definition"))
             vc.setDefinitionAudio(results.get("definition").orElse(null));
+        // Reading not present in the aspects map (US3) so never appears in results.
 
         // Rebuild exampleAudios merging existing + newly generated.
         List<AudioClip> merged = IntStream.range(0, examples.size())

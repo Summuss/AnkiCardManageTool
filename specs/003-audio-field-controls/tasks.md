@@ -248,7 +248,7 @@ in MongoDB that the document has `spellingAudio` but no `readingAudio` field. In
 when the random picker selects the reading prompt, the autoplayed audio is the
 spelling clip.
 
-- [ ] T016 [US3] Add JUnit tests to
+- [X] T016 [US3] Add JUnit tests to
   `backend/src/test/java/com/ankitool/service/CardServiceTest.java` for the
   reading-audio removal:
   - `create_doesNotGenerateReadingAudio` — new card with reading text. After
@@ -258,7 +258,7 @@ spelling clip.
     verify the same.
   - `regenerate_doesNotIncludeReading` — card with all aspects' audio missing; verify
     `generateAllAudioForMissing` does not queue reading.
-- [ ] T017 [US3] Add (or extend) tests in
+- [X] T017 [US3] Add (or extend) tests in
   `backend/src/test/java/com/ankitool/controller/RenderControllerTest.java` for the
   reading→spelling audio fallback. (If the file does not exist yet, create it with
   `@WebMvcTest(RenderController.class)` + `@MockBean CardService`.) Required cases:
@@ -272,7 +272,7 @@ spelling clip.
   - `front_readingPrompt_silentWhenSpellingAudioNull` — card with `spellingAudio =
     null`, only `reading` filled. The rendered HTML must contain the reading text
     and NO `<audio>` element.
-- [ ] T018 [P] [US3] Update
+- [X] T018 [P] [US3] Update
   `backend/src/main/java/com/ankitool/service/CardService.java`:
   - In `generateAllAudio`: remove the `aspects.put("reading", ...)` line entirely
     and the corresponding `vc.setReadingAudio(...)` assignment.
@@ -281,17 +281,17 @@ spelling clip.
   - In `generateAllAudioForMissing`: remove the reading branch.
   This task can be done in parallel with T019 and T020 (different files); within
   CardService.java the three sub-edits are already on independent statements.
-- [ ] T019 [P] [US3] Update
+- [X] T019 [P] [US3] Update
   `backend/src/main/java/com/ankitool/controller/RenderController.java`:
   In `renderFront`, change the `reading` candidate's `Object[]` so its second slot
   is `vc.getSpellingAudio()` instead of `vc.getReadingAudio()`. The existing null
   fallback (no `<audio>` element when audio is null) covers the silent-prompt case.
-- [ ] T020 [P] [US3] Update
+- [X] T020 [P] [US3] Update
   `backend/src/main/java/com/ankitool/dto/VocabularyCardResponse.java`:
   Hardcode `readingStatus = "not-applicable"` (do not call `vc.getReadingAudio()`).
   Remove the corresponding `"missing".equals(readingStatus)` term from the
   `hasMissingAudio` OR chain since reading can never be missing under the new model.
-- [ ] T021 [US3] Remove the `readingAudio` field, getter (`getReadingAudio`), and
+- [X] T021 [US3] Remove the `readingAudio` field, getter (`getReadingAudio`), and
   setter (`setReadingAudio`) from
   `backend/src/main/java/com/ankitool/model/VocabularyCard.java`. This task MUST run
   AFTER T018, T019, and T020 since they are the last places that reference those
@@ -309,14 +309,14 @@ lazily migrated on save.
 **Purpose**: Final verification + small cleanups. None of these add functionality but
 they protect against regressions and document drift.
 
-- [ ] T022 [P] Run `grep -rn "readingAudio\|getReadingAudio\|setReadingAudio"
+- [X] T022 [P] Run `grep -rn "readingAudio\|getReadingAudio\|setReadingAudio"
   backend/src/main/java/` and confirm zero matches; remove any stragglers if found.
-- [ ] T023 [P] Run `mvn test` in `backend/` and confirm all suites pass (the new
+- [X] T023 [P] Run `mvn test` in `backend/` and confirm all suites pass (the new
   tests from T003, T010, T016, T017 plus all existing tests). Aim for >= 32 passing
   tests (26 baseline + ~6 new).
-- [ ] T024 [P] Run `npm run build` in `frontend/` and confirm a clean build with no
+- [X] T024 [P] Run `npm run build` in `frontend/` and confirm a clean build with no
   new warnings.
-- [ ] T025 Run the end-to-end verification flow described in
+- [X] T025 Run the end-to-end verification flow described in
   `specs/003-audio-field-controls/quickstart.md` §3 (skip toggles, per-example
   skips, OFF→ON re-enable, inline playback, reading→spelling audio, silent fallback,
   example-deletion cleanup). Capture any deviations as follow-up TODOs in the same

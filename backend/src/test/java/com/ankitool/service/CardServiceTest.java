@@ -88,10 +88,9 @@ class CardServiceTest {
 
     @Test
     void update_selectivelyRegeneratesChangedOrMissingVocabularyAudio() {
+        // Note: reading audio was removed in feature 003 / US3 — no longer regenerated.
         AudioClip spellingAudio = audio(1);
-        AudioClip readingAudio = audio(2);
         AudioClip firstExampleAudio = audio(3);
-        AudioClip regeneratedReading = audio(4);
         AudioClip regeneratedDefinition = audio(5);
         AudioClip regeneratedSecondExample = audio(6);
 
@@ -99,7 +98,6 @@ class CardServiceTest {
         existing.setId("vocab-1");
         existing.setCreatedAt(Instant.parse("2026-05-02T10:00:00Z"));
         existing.setSpellingAudio(spellingAudio);
-        existing.setReadingAudio(readingAudio);
         existing.setDefinitionAudio(null);
         existing.setExampleAudios(new ArrayList<>(List.of(firstExampleAudio)));
         existing.getExampleAudios().add(null);
@@ -108,7 +106,6 @@ class CardServiceTest {
 
         when(repository.findById("vocab-1")).thenReturn(Optional.of(existing));
         when(ttsService.synthesizeAll(any())).thenReturn(Map.of(
-                "reading", Optional.of(regeneratedReading),
                 "definition", Optional.of(regeneratedDefinition),
                 "example_1", Optional.of(regeneratedSecondExample)
         ));
@@ -118,12 +115,10 @@ class CardServiceTest {
         ArgumentCaptor<Map<String, String>> aspects = ArgumentCaptor.forClass(Map.class);
         verify(ttsService).synthesizeAll(aspects.capture());
         assertThat(aspects.getValue()).containsExactlyInAnyOrderEntriesOf(Map.of(
-                "reading", "たべます",
                 "definition", "to eat",
                 "example_1", "new example"
         ));
         assertThat(saved.getSpellingAudio()).isSameAs(spellingAudio);
-        assertThat(saved.getReadingAudio()).isSameAs(regeneratedReading);
         assertThat(saved.getDefinitionAudio()).isSameAs(regeneratedDefinition);
         assertThat(saved.getExampleAudios()).containsExactly(firstExampleAudio, regeneratedSecondExample);
     }
@@ -133,9 +128,9 @@ class CardServiceTest {
         VocabularyCard incoming = vocabulary("猫", "ねこ", "cat", List.of("猫が寝ている。"));
         incoming.setTags(Set.of(" Animals "));
 
+        // No "reading" key — US3 no longer queues reading for TTS.
         when(ttsService.synthesizeAll(any())).thenReturn(Map.of(
                 "spelling", Optional.empty(),
-                "reading", Optional.empty(),
                 "definition", Optional.empty(),
                 "example_0", Optional.empty()
         ));
@@ -147,7 +142,6 @@ class CardServiceTest {
         VocabularyCard saved = captor.getValue();
         assertThat(saved.getTags()).containsExactly("animals");
         assertThat(saved.getSpellingAudio()).isNull();
-        assertThat(saved.getReadingAudio()).isNull();
         assertThat(saved.getDefinitionAudio()).isNull();
         assertThat(saved.getExampleAudios()).containsExactly((AudioClip) null);
     }
@@ -162,7 +156,6 @@ class CardServiceTest {
 
         when(ttsService.synthesizeAll(any())).thenReturn(Map.of(
                 "spelling", Optional.of(audio(1)),
-                "reading", Optional.of(audio(2)),
                 "example_0", Optional.of(audio(3))
         ));
 
@@ -172,7 +165,9 @@ class CardServiceTest {
         ArgumentCaptor<Map<String, String>> aspects = ArgumentCaptor.forClass(Map.class);
         verify(ttsService).synthesizeAll(aspects.capture());
         assertThat(aspects.getValue()).doesNotContainKey("definition");
-        assertThat(aspects.getValue()).containsKeys("spelling", "reading", "example_0");
+        // US3: reading is never sent to TTS (reading shares spelling's audio at render time).
+        assertThat(aspects.getValue()).doesNotContainKey("reading");
+        assertThat(aspects.getValue()).containsKeys("spelling", "example_0");
 
         // And the definitionAudio slot must be null even though we returned data for other aspects.
         assertThat(saved.getDefinitionAudio()).isNull();
@@ -187,8 +182,8 @@ class CardServiceTest {
         existing.setId("vocab-skip-1");
         existing.setCreatedAt(Instant.parse("2026-05-02T10:00:00Z"));
         existing.setSpellingAudio(existingSpelling);
-        // Pre-populate reading + definition audio so they aren't queued for TTS during this test.
-        existing.setReadingAudio(audio(98));
+        // Pre-populate definition audio so it isn't queued for TTS during this test.
+        // (Reading audio no longer exists post-US3 — no separate clip to populate.)
         existing.setDefinitionAudio(audio(99));
 
         VocabularyCard incoming = vocabulary("食べる", "たべる", "to eat", List.of());
@@ -268,7 +263,6 @@ class CardServiceTest {
         existing.setExampleAudios(new ArrayList<>(List.of(ex0, ex1, ex2)));
         // Pre-populate named-aspect audios so this test focuses purely on the per-example skip behaviour.
         existing.setSpellingAudio(audio(95));
-        existing.setReadingAudio(audio(96));
         existing.setDefinitionAudio(audio(97));
 
         VocabularyCard incoming = vocabulary("食べる", "たべる", "to eat",
@@ -299,7 +293,6 @@ class CardServiceTest {
         existing.setExampleAudios(new ArrayList<>(List.of(ex0, ex1, ex2)));
         // Pre-populate named-aspect audios so this test focuses purely on the example-skip padding.
         existing.setSpellingAudio(audio(85));
-        existing.setReadingAudio(audio(86));
         existing.setDefinitionAudio(audio(87));
 
         VocabularyCard incoming = vocabulary("食べる", "たべる", "to eat",
@@ -315,6 +308,69 @@ class CardServiceTest {
         assertThat(saved.getExampleAudios()).containsExactly(ex0, ex1, ex2);
         assertThat(saved.getExampleAudioSkips()).containsExactly(false, false, false);
         verifyNoInteractions(ttsService);
+    }
+
+    // ----- Feature 003: reading shares spelling audio (US3 — FR-012, FR-015) -----
+
+    @Test
+    void create_doesNotGenerateReadingAudio() {
+        VocabularyCard incoming = vocabulary("食べる", "たべる", "to eat", List.of());
+
+        when(ttsService.synthesizeAll(any())).thenReturn(Map.of(
+                "spelling", Optional.of(audio(1)),
+                "definition", Optional.of(audio(2))
+        ));
+
+        cardService.create(incoming);
+
+        // The TTS service must NEVER receive a "reading" key — reading shares spelling audio (US3).
+        ArgumentCaptor<Map<String, String>> aspects = ArgumentCaptor.forClass(Map.class);
+        verify(ttsService).synthesizeAll(aspects.capture());
+        assertThat(aspects.getValue()).doesNotContainKey("reading");
+        assertThat(aspects.getValue()).containsKeys("spelling", "definition");
+    }
+
+    @Test
+    void update_doesNotGenerateReadingAudio() {
+        // Existing card whose reading text is unchanged; spelling unchanged with audio present;
+        // definition unchanged with audio present. Nothing should reach TTS.
+        VocabularyCard existing = vocabulary("食べる", "たべる", "to eat", List.of());
+        existing.setId("vocab-no-reading");
+        existing.setCreatedAt(Instant.parse("2026-05-02T10:00:00Z"));
+        existing.setSpellingAudio(audio(10));
+        existing.setDefinitionAudio(audio(11));
+
+        // Incoming changes the reading text — but reading no longer triggers TTS.
+        VocabularyCard incoming = vocabulary("食べる", "たべます", "to eat", List.of());
+
+        when(repository.findById("vocab-no-reading")).thenReturn(Optional.of(existing));
+
+        cardService.update("vocab-no-reading", incoming);
+
+        // No TTS call at all — spelling/definition both already have audio,
+        // and the reading branch was removed entirely.
+        verifyNoInteractions(ttsService);
+    }
+
+    @Test
+    void regenerate_doesNotIncludeReading() {
+        // Card with all named-aspect audios missing — spelling and definition should be queued,
+        // reading must not be queued.
+        VocabularyCard vc = vocabulary("食べる", "たべる", "to eat", List.of());
+        vc.setSpellingAudio(null);
+        vc.setDefinitionAudio(null);
+
+        when(ttsService.synthesizeAll(any())).thenReturn(Map.of(
+                "spelling", Optional.of(audio(20)),
+                "definition", Optional.of(audio(21))
+        ));
+
+        cardService.generateAllAudioForMissing(vc);
+
+        ArgumentCaptor<Map<String, String>> aspects = ArgumentCaptor.forClass(Map.class);
+        verify(ttsService).synthesizeAll(aspects.capture());
+        assertThat(aspects.getValue()).doesNotContainKey("reading");
+        assertThat(aspects.getValue()).containsKeys("spelling", "definition");
     }
 
     private VocabularyCard vocabulary(String spelling, String reading, String definition, List<String> examples) {

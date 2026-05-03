@@ -88,8 +88,11 @@ public class RenderController {
         List<Object[]> candidates = new ArrayList<>();
         if (isNonEmpty(vc.getSpelling()))
             candidates.add(new Object[]{vc.getSpelling(), vc.getSpellingAudio()});
+        // Reading shares spelling's audio (US3 / FR-014). When the picker lands on the
+        // reading prompt we play the spelling clip; if spellingAudio is null, the template
+        // omits the <audio> element entirely (silent prompt — per spec Q1 clarification).
         if (isNonEmpty(vc.getReading()))
-            candidates.add(new Object[]{vc.getReading(), vc.getReadingAudio()});
+            candidates.add(new Object[]{vc.getReading(), vc.getSpellingAudio()});
         if (isNonEmpty(vc.getDefinition()))
             candidates.add(new Object[]{vc.getDefinition(), vc.getDefinitionAudio()});
 
