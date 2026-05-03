@@ -10,7 +10,11 @@
       "Bash(sed -i 's/^- \\\\[ \\\\] T031 /- [X] T031 /' /home/summus/Code/ankitool/specs/002-vocabulary-card-enhancements/tasks.md)",
       "Bash(sed -i 's/^- \\\\[ \\\\] T032 /- [X] T032 /' /home/summus/Code/ankitool/specs/002-vocabulary-card-enhancements/tasks.md)",
       "Bash(sed -i 's/^- \\\\[ \\\\] T033 /- [X] T033 /' /home/summus/Code/ankitool/specs/002-vocabulary-card-enhancements/tasks.md)",
-      "Bash(sed -i 's/^- \\\\[ \\\\] T034 /- [X] T034 /' /home/summus/Code/ankitool/specs/002-vocabulary-card-enhancements/tasks.md)"
+      "Bash(sed -i 's/^- \\\\[ \\\\] T034 /- [X] T034 /' /home/summus/Code/ankitool/specs/002-vocabulary-card-enhancements/tasks.md)",
+      "Bash(.specify/extensions/git/scripts/bash/create-new-feature.sh --json --short-name \"audio-field-controls\" \"Per-aspect audio controls: opt-out checkboxes and playback buttons for spelling/definition/examples; reading shares spelling audio\")",
+      "Bash(.specify/extensions/git/scripts/bash/auto-commit.sh after_specify)",
+      "Bash(git add *)",
+      "Bash(git commit -m ' *)"
     ]
   }
 }
