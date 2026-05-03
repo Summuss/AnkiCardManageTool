@@ -3,8 +3,18 @@
 // Import these helpers in page components instead of writing fetch() calls inline.
 // Base URL: http://localhost:8080/api/cards (backend running locally)
 
-const BASE_URL = 'http://192.168.3.3:8080/api/cards';
-const TAGS_URL = 'http://192.168.3.3:8080/api/tags';
+const API_ROOT = 'http://192.168.3.3:8080/api';
+const BASE_URL = `${API_ROOT}/cards`;
+const TAGS_URL = `${API_ROOT}/tags`;
+const DICTIONARY_URL = `${API_ROOT}/dictionary`;
+
+async function parseJsonOrThrow(response) {
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) {
+        throw new Error(data.message || `Request failed with status ${response.status}`);
+    }
+    return data;
+}
 
 // Fetch all cards. Pass a type string ("VOCABULARY" or "GENERAL") to filter by type,
 // or a search string to do a case-insensitive substring search, or both.
@@ -89,4 +99,24 @@ export async function regenerateAudio(id) {
         method: 'POST',
     });
     return response.json();
+}
+
+// Live dictionary search. The browser talks only to the Spring backend proxy,
+// never directly to api.mojidict.com, so CORS and Moji's verbose response shape
+// stay behind the backend contract.
+export async function searchDictionary(text, options = {}) {
+    const params = new URLSearchParams({ text });
+    const response = await fetch(`${DICTIONARY_URL}/search?${params.toString()}`, {
+        signal: options.signal,
+    });
+    return parseJsonOrThrow(response);
+}
+
+// Fetch the projected detail view-model for one dictionary search result.
+// Returns { wordId, spelling, reading, pitchAccent, definitions[] }.
+export async function getWordDetail(wordId, options = {}) {
+    const response = await fetch(`${DICTIONARY_URL}/words/${encodeURIComponent(wordId)}`, {
+        signal: options.signal,
+    });
+    return parseJsonOrThrow(response);
 }

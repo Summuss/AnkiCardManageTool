@@ -18,3 +18,12 @@ gcp:
     voiceName: ja-JP-Chirp3-HD-Aoede
     audioEncoding: MP3
     credentialsFile: /home/summus/friendly-bazaar-495107-v5-348e2ae1257e.json
+
+dictionary:
+  moji:
+    baseUrl: https://api.mojidict.com
+    searchPath: /app/mojidict/api/v1/search/all
+    detailPath: /app/mojidict/api/v1/word/detailInfo
+    token: ${MOJI_TOKEN:}
+    connectTimeoutMillis: 5000
+    readTimeoutMillis: 5000

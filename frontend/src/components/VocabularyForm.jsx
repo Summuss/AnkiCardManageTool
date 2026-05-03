@@ -21,6 +21,7 @@ import { useState } from 'react'
 import { regenerateAudio, audioUrl } from '../services/api'
 import AudioPlayButton from './AudioPlayButton'
 import TagInput from './TagInput'
+import WordSearchModal from './WordSearchModal'
 
 function VocabularyForm({ initialValue = {}, onSubmit }) {
 
@@ -68,6 +69,9 @@ function VocabularyForm({ initialValue = {}, onSubmit }) {
 
   // regenStatus — feedback text shown next to the regenerate button ("Regenerating…" / "Done").
   const [regenStatus, setRegenStatus] = useState('')
+
+  // isSearchOpen — controls the Moji dictionary lookup modal in create mode.
+  const [isSearchOpen, setIsSearchOpen] = useState(false)
 
   // --- Helpers for the parallel examples + skip arrays.
   // The form is responsible for keeping examples.length === exampleAudioSkips.length
@@ -141,10 +145,34 @@ function VocabularyForm({ initialValue = {}, onSubmit }) {
     }
   }
 
+  // applyAutoFill receives the selected Moji definition payload and writes it
+  // into the same controlled fields a user can edit by hand. Empty optional
+  // reading / pitch accent values are ignored so existing text is not erased
+  // just because Moji omitted that field.
+  function applyAutoFill(payload) {
+    if (payload.spelling) setSpelling(payload.spelling)
+    if (payload.reading) setReading(payload.reading)
+    if (payload.pitchAccent) setPitchAccent(payload.pitchAccent)
+    setDefinition(payload.definition ?? '')
+    const nextExamples = payload.examples ?? []
+    setExamples(nextExamples)
+    setExampleAudioSkips(Array.from({ length: nextExamples.length }, () => false))
+  }
+
   return (
     // Each input is "controlled": its value always reflects state, and every
     // keystroke calls the matching setter so React stays in sync with what the user types.
     <form className="form-stack" onSubmit={handleSubmit}>
+
+      {/* Dictionary lookup is create-mode only. Edit mode keeps existing cards stable;
+          users can still manually edit any field after auto-fill. */}
+      {!initialValue.id && (
+        <div className="lookup-action-row">
+          <button type="button" className="secondary-button" onClick={() => setIsSearchOpen(true)}>
+            検索
+          </button>
+        </div>
+      )}
 
       {/* spelling is required — the backend returns 400 if blank.
           The skip-audio checkbox sits below the input so the form is keyboard-friendly.
@@ -304,6 +332,16 @@ function VocabularyForm({ initialValue = {}, onSubmit }) {
       )}
 
       <button className="primary-button" type="submit">Save</button>
+
+      {/* WordSearchModal owns search/detail/confirm state and reports a plain
+          payload back here when the user picks a definition. */}
+      {isSearchOpen && (
+        <WordSearchModal
+          onClose={() => setIsSearchOpen(false)}
+          onApply={applyAutoFill}
+          formSnapshot={{ spelling, reading, pitchAccent, definition, examples }}
+        />
+      )}
     </form>
   )
 }

@@ -17,6 +17,9 @@ the `npm run build` pipeline cannot tell you.
 - Frontend running: `cd frontend && npm run dev` (default port 5173).
 - Internet connection — the backend will call out to `api.mojidict.com`.
 - MongoDB up (the existing card stack still needs it for save).
+- Moji API token configured for the backend. Set `MOJI_TOKEN` before startup, or put
+  the value in `backend/src/main/resources/application.yml` under
+  `dictionary.moji.token`. The backend sends it as the `x-moji-token` request header.
 
 You can also smoke-test the backend in isolation:
 
@@ -27,6 +30,16 @@ curl 'http://localhost:8080/api/dictionary/words/198949703' | jq
 
 The first should return an array; the second should return an object with `spelling`,
 `reading`, `pitchAccent`, and `definitions[]`.
+
+Verified on 2026-05-03 against a backend started on port 18080 because the default
+8080 port was already occupied by another Java process:
+
+- `GET /api/dictionary/search?text=みおく` returned word ids including
+  `220120w150542`, `198926526`, `198949703`, and `198949702`.
+- `GET /api/dictionary/words/198949703` returned spelling `見送る`, reading
+  `みおくる`, pitch accent `⓪③`, one Japanese definition, and the Japanese example
+  `飛んでいく鳥を見送る。`. Moji links that example through the Japanese subdetail's
+  `relaId`, so the backend projection joins examples by `relaId` when present.
 
 ---
 
@@ -164,3 +177,6 @@ db.cards.find().sort({createdAt: -1}).limit(1).pretty()
   Retry button keys off. Keep these strings in sync if either side changes.
 - The modal does not bookmark or remember previous searches. Per Decision in research,
   there is no caching — every modal open starts fresh.
+- TODO: Run the full browser click-through flow in §§1-6 once a browser session is
+  available. Automated checks and backend Moji smoke tests passed, but the visual
+  modal interactions still need a human/browser pass.
