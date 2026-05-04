@@ -89,6 +89,17 @@ function CardFormPage() {
         {isEdit && (
           <button
             type="button"
+            className="icon-button"
+            onClick={() => navigate(`/cards/${id}/preview`)}
+            aria-label="Preview card"
+            title="Preview"
+          >
+            <Icon name="eye" size={16} />
+          </button>
+        )}
+        {isEdit && (
+          <button
+            type="button"
             className="danger-button"
             onClick={() => setShowDeleteConfirm(true)}
           >

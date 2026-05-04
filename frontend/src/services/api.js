@@ -8,6 +8,11 @@ const BASE_URL = `${API_ROOT}/cards`;
 const TAGS_URL = `${API_ROOT}/tags`;
 const DICTIONARY_URL = `${API_ROOT}/dictionary`;
 const ANKI_CONNECT_URL = `${API_ROOT}/anki-connect`;
+const RENDER_ROOT = API_ROOT.replace('/api', '') + '/render';
+
+export function renderUrl(id, face) {
+    return `${RENDER_ROOT}/${id}/${face}`
+}
 
 async function parseJsonOrThrow(response) {
     const data = await response.json().catch(() => ({}));

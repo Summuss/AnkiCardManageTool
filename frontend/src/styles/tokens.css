@@ -62,4 +62,11 @@
   --shadow-lg: 0 20px 60px rgba(0, 0, 0, 0.14), 0 8px 24px rgba(0, 0, 0, 0.08);
 
   --transition: 0.18s ease;
+
+  /* Card preview specific */
+  --accent-soft: oklch(97% 0.025 155);
+  --accent-text: oklch(35% 0.12 155);
+  --shadow-card: 0 1px 3px rgba(20, 18, 15, 0.04), 0 12px 40px rgba(20, 18, 15, 0.06);
+  --font-serif: 'Noto Serif JP', serif;
+  --radius-xl: 1.5rem;
 }

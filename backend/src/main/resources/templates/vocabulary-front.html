@@ -1,87 +1,224 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org">
+<html xmlns:th="http://www.thymeleaf.org" lang="ja">
 <head>
   <meta charset="UTF-8" />
-  <title>Vocabulary Card — Front</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Card Front</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;700&family=Noto+Serif+JP:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      font-family: 'Inter', 'Noto Sans JP', sans-serif;
+      color: #1a1714;
+    }
+
+    body {
+      display: flex;
+      justify-content: center;
+      padding: clamp(1rem, 4vw, 3rem);
+      background: #f7f5f2;
+    }
+
+    .card-shell {
+      background: #ffffff;
+      border-radius: 1.5rem;
+      box-shadow: 0 1px 3px rgba(20,18,15,0.04), 0 12px 40px rgba(20,18,15,0.06);
+      border: 1px solid #f0ece6;
+      position: relative;
+      overflow: hidden;
+      width: min(100%, 560px);
+      padding: 56px 48px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Top-right radial gradient decoration */
+    .card-deco {
+      position: absolute;
+      top: 0; right: 0;
+      width: 180px; height: 180px;
+      background: radial-gradient(circle at top right, oklch(97% 0.025 155) 0%, transparent 70%);
+      pointer-events: none;
+    }
+
+    /* Aspect label with decorative lines */
+    .card-front-label {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      position: relative;
+      z-index: 1;
+    }
+    .card-front-label__line {
+      width: 28px;
+      height: 1.5px;
+      background: oklch(46% 0.12 155);
+      opacity: 0.5;
+    }
+    .card-front-label__text {
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.18em;
+      color: oklch(46% 0.12 155);
+      text-transform: uppercase;
+    }
+
+    /* Center area */
+    .card-center {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      padding: 32px 0;
+      position: relative;
+      z-index: 1;
+    }
+
+    /* Serif text — definition / example */
+    .prompt-serif {
+      font-size: 30px;
+      line-height: 1.55;
+      font-weight: 500;
+      color: #1a1714;
+      font-family: 'Noto Serif JP', 'Georgia', serif;
+      max-width: 480px;
+    }
+
+    /* Large sans-serif — spelling / reading */
+    .prompt-kanji {
+      font-size: 64px;
+      font-weight: 700;
+      line-height: 1.15;
+      font-family: 'Noto Sans JP', sans-serif;
+      color: #1a1714;
+      letter-spacing: 0.02em;
+    }
+
+    /* Audio pill button */
+    .audio-footer {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      z-index: 1;
+    }
+
+    .audio-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      height: 44px;
+      padding: 0 20px;
+      border-radius: 999px;
+      background: oklch(97% 0.025 155);
+      color: oklch(46% 0.12 155);
+      border: 1.5px solid transparent;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 500;
+      font-family: inherit;
+      transition: background 0.18s ease, border-color 0.18s ease;
+    }
+    .audio-pill:hover {
+      background: oklch(94% 0.04 155);
+      border-color: oklch(46% 0.12 155);
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50%       { opacity: 0.35; }
+    }
+    .audio-pill.playing .pill-icon {
+      animation: pulse 0.4s ease infinite;
+    }
+
+    @media (max-width: 480px) {
+      .card-shell   { padding: 40px 28px; min-height: 360px; }
+      .prompt-serif { font-size: 22px; }
+      .prompt-kanji { font-size: 48px; }
+    }
+  </style>
 </head>
 <body>
-  <div class="anki-front"
-       style="font-family: sans-serif; max-width: 640px; margin: 0 auto;
-              padding: 2rem; text-align: center;">
+  <div class="card-shell">
+    <div class="card-deco"></div>
 
-    <!-- Visible label for the chosen prompt aspect: 拼写 / 发音 / 释义 / 例句. -->
-    <div class="anki-front__aspect"
-         style="display: inline-block; margin-bottom: 0.75rem; padding: 0.25rem 0.6rem;
-                border-radius: 999px; background: #e0f2fe; color: #075985;
-                font-size: 0.9rem; font-weight: 700;"
-         th:text="${aspectLabel}">拼写</div>
-
-    <!-- Single randomly-chosen prompt text (spelling / reading / definition / one example).
-         The controller places the chosen text in the "prompt" model attribute. -->
-    <div class="anki-front__prompt"
-         style="font-size: 2rem; font-weight: bold; line-height: 1.4;">
-      <span th:text="${prompt}">…</span>
+    <!-- Aspect label with decorative lines -->
+    <div class="card-front-label">
+      <div class="card-front-label__line"></div>
+      <span class="card-front-label__text" th:text="${aspectLabel}">释义</span>
+      <div class="card-front-label__line"></div>
     </div>
 
-    <!-- Autoplay audio — only rendered when the controller was able to supply a data URL.
-         The audio element is omitted entirely when audioDataUrl is null so that Anki does
-         not show a broken player when TTS previously failed for this aspect (FR-008c). -->
-    <audio th:if="${audioDataUrl != null}"
-           id="ankiAudio"
-           data-max-auto-plays="3"
-           preload="auto"
-           th:src="${audioDataUrl}"
-           style="display: none;">
-    </audio>
+    <!-- Center prompt — serif for definition/example, large sans for spelling/reading -->
+    <div class="card-center">
+      <p class="prompt-serif"
+         th:if="${aspectLabel == '释义' or aspectLabel == '例句'}"
+         th:text="${prompt}">…</p>
+      <p class="prompt-kanji"
+         th:unless="${aspectLabel == '释义' or aspectLabel == '例句'}"
+         th:text="${prompt}">…</p>
+    </div>
 
-    <button th:if="${audioDataUrl != null}"
-            type="button"
-            class="anki-front__replay"
-            onclick="replayAnkiAudio()"
-            style="margin-top: 1rem; padding: 0.55rem 0.9rem; border: 1px solid #cbd5e1;
-                   border-radius: 0.5rem; background: #ffffff; color: #0f172a;
-                   font-size: 0.95rem; font-weight: 700; cursor: pointer;">
-      ▶ 再次播放
-    </button>
+    <!-- Audio replay button — omitted entirely when no audio is available -->
+    <div class="audio-footer" th:if="${audioDataUrl != null}">
+      <button type="button" class="audio-pill" id="audioBtn" onclick="replayAudio()">
+        <span class="pill-icon" style="display:inline-flex;">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true">
+            <polygon points="5 3 19 12 5 21 5 3"/>
+          </svg>
+        </span>
+        <span>再生</span>
+      </button>
+    </div>
+  </div>
 
-    <script th:if="${audioDataUrl != null}">
-      (function () {
-        const audio = document.getElementById('ankiAudio');
-        const maxAutoPlays = 3;
-        let playCount = 0;
+  <!-- Inline audio element — omitted entirely when audioDataUrl is null (FR-008c) -->
+  <audio th:if="${audioDataUrl != null}" id="ankiAudio" preload="auto"
+         th:src="${audioDataUrl}" style="display:none;"></audio>
 
-        function playFromBeginning() {
-          if (!audio) return;
-          audio.pause();
-          audio.currentTime = 0;
-          var playAttempt = audio.play();
-          if (playAttempt && typeof playAttempt.catch === 'function') {
-            playAttempt.catch(function () {});
-          }
-        }
+  <script th:if="${audioDataUrl != null}">
+    (function () {
+      const audio = document.getElementById('ankiAudio');
+      const btn   = document.getElementById('audioBtn');
+      let playCount = 0;
+      const maxAutoPlays = 3;
 
-        window.replayAnkiAudio = function () {
-          playCount = maxAutoPlays;
-          playFromBeginning();
-        };
-
+      function playFromBeginning() {
         if (!audio) return;
+        audio.pause();
+        audio.currentTime = 0;
+        var p = audio.play();
+        if (p && p.catch) p.catch(function () {});
+      }
 
+      window.replayAudio = function () {
+        playCount = maxAutoPlays; // stop auto-loop on manual replay
+        btn.classList.add('playing');
+        playFromBeginning();
+      };
+
+      if (audio) {
         audio.addEventListener('ended', function () {
-          playCount += 1;
+          playCount++;
           if (playCount < maxAutoPlays) {
             playFromBeginning();
+          } else {
+            btn.classList.remove('playing');
           }
         });
-
         audio.addEventListener('error', function () {
           playCount = maxAutoPlays;
+          btn.classList.remove('playing');
         });
-
-        window.setTimeout(playFromBeginning, 0);
-      })();
-    </script>
-
-  </div>
+        audio.addEventListener('play', function () { btn.classList.add('playing'); });
+        setTimeout(playFromBeginning, 0);
+      }
+    })();
+  </script>
 </body>
 </html>

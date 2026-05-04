@@ -1,52 +1,305 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org">
+<html xmlns:th="http://www.thymeleaf.org" lang="ja">
 <head>
   <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title th:text="${card.spelling}">Vocabulary Card — Back</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;700&family=Noto+Serif+JP:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      font-family: 'Inter', 'Noto Sans JP', sans-serif;
+      color: #1a1714;
+    }
+
+    body {
+      display: flex;
+      justify-content: center;
+      padding: clamp(1rem, 4vw, 3rem);
+      background: #f7f5f2;
+    }
+
+    .card-shell {
+      background: #ffffff;
+      border-radius: 1.5rem;
+      box-shadow: 0 1px 3px rgba(20,18,15,0.04), 0 12px 40px rgba(20,18,15,0.06);
+      border: 1px solid #f0ece6;
+      position: relative;
+      overflow: hidden;
+      width: min(100%, 640px);
+      padding: 40px 44px 36px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Left green accent bar */
+    .card-accent-bar {
+      position: absolute;
+      left: 0; top: 40px; bottom: 40px;
+      width: 4px;
+      background: oklch(46% 0.12 155);
+      border-radius: 0 4px 4px 0;
+    }
+
+    /* ── Header ── */
+    .card-header {
+      margin-bottom: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .spelling-row {
+      display: flex;
+      align-items: flex-end;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .spelling {
+      font-size: 60px;
+      font-weight: 700;
+      line-height: 1;
+      font-family: 'Noto Sans JP', sans-serif;
+      color: #1a1714;
+      letter-spacing: 0.01em;
+    }
+
+    .meta-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    /* Reading pill */
+    .reading-pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 4px 12px;
+      background: oklch(97% 0.025 155);
+      border-radius: 8px;
+      font-size: 15px;
+      font-weight: 500;
+      color: oklch(35% 0.12 155);
+      font-family: 'Noto Sans JP', sans-serif;
+      letter-spacing: 0.04em;
+    }
+
+    /* Pitch accent badge */
+    .pitch-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 4px 11px;
+      border-radius: 8px;
+      background: #ffffff;
+      color: oklch(46% 0.12 155);
+      font-size: 13px;
+      font-weight: 700;
+      border: 1.5px solid oklch(94% 0.04 155);
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.02em;
+    }
+
+    /* Word class pill */
+    .word-class-pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: #f2efeb;
+      color: #6b6560;
+      font-size: 12px;
+      font-weight: 500;
+      border: 1px solid #f0ece6;
+    }
+
+    /* ── Section label ── */
+    .section-label {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .section-label__text {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.16em;
+      color: oklch(46% 0.12 155);
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+    .section-label__rule {
+      flex: 1;
+      height: 1px;
+      background: #f0ece6;
+    }
+
+    /* ── Definition ── */
+    .definition-section { margin-bottom: 24px; }
+    .definition-text {
+      font-size: 18px;
+      line-height: 1.65;
+      color: #1a1714;
+      font-family: 'Noto Serif JP', 'Georgia', serif;
+      font-weight: 400;
+    }
+
+    /* ── Examples ── */
+    .examples-section { margin-bottom: 20px; }
+    .examples-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .example-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 10px 14px;
+      background: #f2efeb;
+      border-radius: 0.625rem;
+      border-left: 3px solid oklch(46% 0.12 155);
+    }
+    .example-num {
+      font-size: 11px;
+      font-weight: 700;
+      color: oklch(46% 0.12 155);
+      margin-top: 4px;
+      letter-spacing: 0.04em;
+      min-width: 16px;
+      flex-shrink: 0;
+    }
+    .example-text {
+      flex: 1;
+      font-size: 14.5px;
+      line-height: 1.6;
+      color: #1a1714;
+      font-family: 'Noto Serif JP', 'Georgia', serif;
+    }
+
+    /* Audio pill button */
+    .audio-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      height: 32px;
+      padding: 0 12px;
+      border-radius: 999px;
+      background: oklch(97% 0.025 155);
+      color: oklch(46% 0.12 155);
+      border: 1.5px solid transparent;
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 500;
+      font-family: inherit;
+      transition: background 0.18s ease, border-color 0.18s ease;
+      flex-shrink: 0;
+    }
+    .audio-pill:hover {
+      background: oklch(94% 0.04 155);
+      border-color: oklch(46% 0.12 155);
+    }
+
+    /* ── Tags ── */
+    .tags-row {
+      margin-top: auto;
+      padding-top: 12px;
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .tag-chip {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 10px;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      border-radius: 999px;
+      background: oklch(93% 0.05 155);
+      color: oklch(40% 0.12 155);
+    }
+
+    @media (max-width: 560px) {
+      .card-shell { padding: 32px 28px 28px; }
+      .spelling   { font-size: 44px; }
+    }
+  </style>
 </head>
 <body>
-  <div style="font-family: sans-serif; max-width: 640px; margin: 0 auto; padding: 1.5rem;">
+  <div class="card-shell">
+    <div class="card-accent-bar"></div>
 
-    <!-- Spelling: the headword displayed large -->
-    <p th:text="${card.spelling}"
-       style="font-size: 2.5rem; font-weight: bold; margin: 0 0 0.25rem;"></p>
+    <!-- Header: spelling + meta row -->
+    <div class="card-header">
+      <div class="spelling-row">
+        <h1 class="spelling" th:text="${card.spelling}">単語</h1>
+        <button type="button" class="audio-pill"
+                th:attr="data-id=${card.id}"
+                onclick="playSpelling(this)">
+          <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true">
+            <polygon points="5 3 19 12 5 21 5 3"/>
+          </svg>
+          <span>再生</span>
+        </button>
+      </div>
 
-    <!-- Reading + pitch accent on a single subline, shown only when present -->
-    <p style="font-size: 1.1rem; color: #555; margin: 0 0 1.5rem;">
-      <span th:if="${card.reading}" th:text="${card.reading}"></span>
-      <span th:if="${card.reading != null and card.pitchAccent != null}"> · </span>
-      <span th:if="${card.pitchAccent}" th:text="${card.pitchAccent}"></span>
-    </p>
-
-    <!-- Optional part-of-speech context, omitted entirely when blank -->
-    <div th:if="${card.wordClass != null and !#strings.isEmpty(#strings.trim(card.wordClass))}"
-         style="display: inline-flex; align-items: center; gap: 0.5rem; margin-bottom: 1.5rem;
-                padding: 0.35rem 0.6rem; border-radius: 0.5rem; background: #eff6ff; color: #1d4ed8;">
-      <span th:text="${card.wordClass}" style="font-weight: 700;"></span>
+      <div class="meta-row">
+        <span class="reading-pill"
+              th:if="${card.reading != null and !#strings.isEmpty(card.reading)}"
+              th:text="${card.reading}"></span>
+        <span class="pitch-badge"
+              th:if="${card.pitchAccent != null and !#strings.isEmpty(card.pitchAccent)}"
+              th:text="${card.pitchAccent}"></span>
+        <span class="word-class-pill"
+              th:if="${card.wordClass != null and !#strings.isEmpty(#strings.trim(card.wordClass))}"
+              th:text="${card.wordClass}"></span>
+      </div>
     </div>
 
-    <!-- Definition: single string (v2 schema — was a list in feature 001) -->
-    <div style="margin-bottom: 1.5rem;">
-      <h3 style="margin: 0 0 0.5rem; font-size: 0.85rem; text-transform: uppercase;
-                 letter-spacing: 0.05em; color: #888;">Definition</h3>
-      <p th:text="${card.definition}" style="margin: 0;"></p>
+    <!-- Definition -->
+    <div class="definition-section"
+         th:if="${card.definition != null and !#strings.isEmpty(card.definition)}">
+      <div class="section-label">
+        <span class="section-label__text">釈義 · Definition</span>
+        <div class="section-label__rule"></div>
+      </div>
+      <p class="definition-text" th:text="${card.definition}"></p>
     </div>
 
-    <!-- Examples: ordered list, only shown when the list is non-empty -->
-    <div th:if="${not #lists.isEmpty(card.examples)}" style="margin-bottom: 1rem;">
-      <h3 style="margin: 0 0 0.5rem; font-size: 0.85rem; text-transform: uppercase;
-                 letter-spacing: 0.05em; color: #888;">Examples</h3>
-      <ol style="margin: 0; padding-left: 1.25rem;">
-        <li th:each="ex : ${card.examples}" th:text="${ex}"
-            style="margin-bottom: 0.25rem;"></li>
-      </ol>
+    <!-- Examples -->
+    <div class="examples-section"
+         th:if="${not #lists.isEmpty(card.examples)}">
+      <div class="section-label">
+        <span class="section-label__text">例文 · Examples</span>
+        <div class="section-label__rule"></div>
+      </div>
+      <ul class="examples-list">
+        <li class="example-item" th:each="ex, stat : ${card.examples}">
+          <span class="example-num" th:text="${#strings.toString(stat.index + 1).length() == 1 ? '0' + (stat.index + 1) : (stat.index + 1)}">01</span>
+          <p class="example-text" th:text="${ex}"></p>
+        </li>
+      </ul>
     </div>
 
-    <!-- Tags: shown as comma-separated values if present -->
-    <div th:if="${not #sets.isEmpty(card.tags)}" style="margin-top: 1rem;">
-      <span style="font-size: 0.8rem; color: #aaa;" th:text="'Tags: ' + ${#strings.listJoin(card.tags, ', ')}"></span>
+    <!-- Tags -->
+    <div class="tags-row"
+         th:if="${not #sets.isEmpty(card.tags)}">
+      <span class="tag-chip" th:each="t : ${card.tags}" th:text="'#' + ${t}"></span>
     </div>
-
   </div>
+
+  <script th:inline="javascript">
+    function playSpelling(btn) {
+      var id = btn.getAttribute('data-id');
+      var audio = new Audio(window.location.origin + '/api/cards/' + id + '/audio/spelling');
+      audio.play().catch(function () {});
+    }
+  </script>
 </body>
 </html>
