@@ -103,7 +103,10 @@ function WordSearchModal({ onClose, onApply, formSnapshot }) {
     const controller = new AbortController()
     activeAbortRef.current = controller
 
-    setSelectedResult(result)
+    setSelectedResult({
+      ...result,
+      wordClass: result.wordClass?.trim() ?? '',
+    })
     setDetail(null)
     setView('detail')
     setStatus('loading')
@@ -263,6 +266,11 @@ function WordSearchModal({ onClose, onApply, formSnapshot }) {
                   <strong>{detail.spelling}</strong>
                   {detail.reading && <span>{detail.reading}</span>}
                   {detail.pitchAccent && <span>{detail.pitchAccent}</span>}
+                  {selectedResult?.wordClass && (
+                    <span className="word-search-modal__word-class">
+                      {selectedResult.wordClass}
+                    </span>
+                  )}
                 </div>
 
                 {/* Definitions stay grouped with their own examples so the pick is precise. */}

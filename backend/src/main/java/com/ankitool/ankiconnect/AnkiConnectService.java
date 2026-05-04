@@ -4,6 +4,7 @@ import com.ankitool.model.Card;
 import com.ankitool.model.GeneralCard;
 import com.ankitool.model.SyncState;
 import com.ankitool.model.VocabularyCard;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
@@ -17,14 +18,28 @@ public class AnkiConnectService {
 
     private final AnkiConnectClient client;
     private final AnkiConnectSettingsService settingsService;
+    private final AnkiAccountSyncTracker accountSyncTracker;
 
-    public AnkiConnectService(AnkiConnectClient client, AnkiConnectSettingsService settingsService) {
+    @Autowired
+    public AnkiConnectService(AnkiConnectClient client,
+                              AnkiConnectSettingsService settingsService,
+                              AnkiAccountSyncTracker accountSyncTracker) {
         this.client = client;
         this.settingsService = settingsService;
+        this.accountSyncTracker = accountSyncTracker;
+    }
+
+    AnkiConnectService(AnkiConnectClient client, AnkiConnectSettingsService settingsService) {
+        this(client, settingsService, null);
     }
 
     public Card syncUpsert(Card card) {
-        return syncUpsert(card, settingsService.current());
+        AnkiConnectSettings settings = settingsService.current();
+        Card synced = syncUpsert(card, settings);
+        if (synced.getSyncState() == SyncState.SYNCED) {
+            requestAccountSync(settings);
+        }
+        return synced;
     }
 
     public Card syncUpsert(Card card, AnkiConnectSettings settings) {
@@ -43,11 +58,19 @@ public class AnkiConnectService {
     }
 
     public void deleteNote(Long ankiNoteId) {
-        deleteNote(ankiNoteId, settingsService.current());
+        AnkiConnectSettings settings = settingsService.current();
+        deleteNote(ankiNoteId, settings);
+        requestAccountSync(settings);
     }
 
     public void deleteNote(Long ankiNoteId, AnkiConnectSettings settings) {
         client.deleteNotes(settings, List.of(ankiNoteId));
+    }
+
+    private void requestAccountSync(AnkiConnectSettings settings) {
+        if (accountSyncTracker != null) {
+            accountSyncTracker.requestSync(settings);
+        }
     }
 
     private Map<String, String> fieldsFor(Card card) {

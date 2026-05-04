@@ -60,6 +60,10 @@ public class AnkiConnectClient {
         call(settings, "deleteNotes", Map.of("notes", noteIds), Void.class);
     }
 
+    public void sync(AnkiConnectSettings settings) {
+        call(settings, "sync", null, Void.class);
+    }
+
     private <T> T call(AnkiConnectSettings settings, String action, Object params, Class<T> resultType) {
         JsonNode response = post(settings, new AnkiRpcRequest(action, API_VERSION, params));
         JsonNode error = response.get("error");
@@ -67,10 +71,13 @@ public class AnkiConnectClient {
             throw AnkiConnectException.failed(error.asText());
         }
         JsonNode result = response.get("result");
+        if (result == null) {
+            throw AnkiConnectException.failed("Anki Connect returned no result for " + action);
+        }
         if (resultType == Void.class) {
             return null;
         }
-        if (result == null || result.isNull()) {
+        if (result.isNull()) {
             throw AnkiConnectException.failed("Anki Connect returned no result for " + action);
         }
         return objectMapper.convertValue(result, resultType);

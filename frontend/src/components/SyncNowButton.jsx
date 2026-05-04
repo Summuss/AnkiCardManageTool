@@ -17,31 +17,33 @@ function SyncNowButton({ onSynced }) {
   // message gives brief feedback after a manual sync attempt.
   const [message, setMessage] = useState('')
 
+  // messageTone maps the latest feedback to small, stable visual states.
+  const [messageTone, setMessageTone] = useState('neutral')
+
   useEffect(() => {
     getAnkiConnectStatus()
       .then(setStatus)
-      .catch(() => setMessage('Status unavailable'))
+      .catch(() => {
+        setMessage('Status unavailable')
+        setMessageTone('warning')
+      })
   }, [])
 
-  const pendingCount = (status?.pendingCardCount ?? 0)
-    + (status?.pendingDeletionCount ?? 0)
-    + (status?.failedCardCount ?? 0)
+  const pendingCount = pendingWorkCount(status)
 
   async function handleSyncNow() {
     setIsSyncing(true)
     setMessage('')
+    setMessageTone('neutral')
     try {
       const nextStatus = await syncAnkiNow()
       setStatus(nextStatus)
-      const nextPending = (nextStatus.pendingCardCount ?? 0)
-        + (nextStatus.pendingDeletionCount ?? 0)
-        + (nextStatus.failedCardCount ?? 0)
-      setMessage(nextStatus.reachable
-        ? (nextPending === 0 ? 'Up to date' : `${nextPending} pending`)
-        : 'Anki unreachable')
+      setMessage(statusMessage(nextStatus))
+      setMessageTone(statusTone(nextStatus))
       onSynced?.()
     } catch (error) {
       setMessage(error.message || 'Sync failed')
+      setMessageTone('warning')
     } finally {
       setIsSyncing(false)
     }
@@ -55,16 +57,45 @@ function SyncNowButton({ onSynced }) {
         className="sync-now__button"
         onClick={handleSyncNow}
         disabled={isSyncing}
-        title={status?.error || undefined}
+        title={status?.error || status?.accountSyncError || undefined}
       >
         <span>{isSyncing ? 'Syncing…' : 'Sync now'}</span>
         {pendingCount > 0 && <span className="sync-now__count">{pendingCount}</span>}
       </button>
 
       {/* Short status text stays outside the button so long errors cannot resize it. */}
-      {message && <span className="sync-now__message">{message}</span>}
+      {message && (
+        <span className={`sync-now__message sync-now__message--${messageTone}`}>
+          {message}
+        </span>
+      )}
     </div>
   )
+}
+
+function pendingWorkCount(status) {
+  return (status?.pendingCardCount ?? 0)
+    + (status?.pendingDeletionCount ?? 0)
+    + (status?.failedCardCount ?? 0)
+}
+
+function statusMessage(status) {
+  if (!status?.reachable) return 'Anki unreachable'
+
+  const pendingCount = pendingWorkCount(status)
+  if (pendingCount > 0) return `${pendingCount} pending`
+
+  if (status.accountSyncState === 'FAILED') {
+    return status.accountSyncError || 'AnkiWeb sync failed'
+  }
+
+  return status.accountSyncState === 'SYNCED' ? 'Up to date' : 'Local sync complete'
+}
+
+function statusTone(status) {
+  if (!status?.reachable) return 'warning'
+  if (pendingWorkCount(status) > 0) return 'warning'
+  return status.accountSyncState === 'FAILED' ? 'attention' : 'ok'
 }
 
 export default SyncNowButton

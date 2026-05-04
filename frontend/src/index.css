@@ -337,6 +337,15 @@ button:focus-visible {
   font-size: var(--font-size-sm);
 }
 
+.sync-now__message--ok {
+  color: #166534;
+}
+
+.sync-now__message--attention,
+.sync-now__message--warning {
+  color: #8f1d1d;
+}
+
 /* Per-aspect "skip audio" toggle (feature 003).
    Sits below an input/textarea and inside the parent <label>. The nested checkbox
    keeps clicks scoped to itself rather than bubbling to the parent label. */
@@ -666,6 +675,18 @@ button:focus-visible {
   padding: var(--space-3);
   border-radius: var(--radius-md);
   background: var(--color-primary-soft);
+}
+
+.word-search-modal__word-class {
+  display: inline-flex;
+  align-items: center;
+  min-height: 1.75rem;
+  padding: var(--space-1) var(--space-2);
+  border-radius: 999px;
+  background: var(--color-surface);
+  color: #17439a;
+  font-size: var(--font-size-sm);
+  font-weight: 750;
 }
 
 .word-search-modal__examples {

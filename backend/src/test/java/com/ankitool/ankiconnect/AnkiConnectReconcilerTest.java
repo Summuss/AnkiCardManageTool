@@ -38,6 +38,9 @@ class AnkiConnectReconcilerTest {
     @Mock
     private AnkiConnectSettingsService settingsService;
 
+    @Mock
+    private AnkiAccountSyncTracker accountSyncTracker;
+
     private AnkiConnectSettings settings;
     private AnkiConnectReconciler reconciler;
 
@@ -46,7 +49,7 @@ class AnkiConnectReconcilerTest {
         settings = AnkiConnectSettings.defaults();
         when(settingsService.current()).thenReturn(settings);
         reconciler = new AnkiConnectReconciler(
-                cardRepository, pendingDeletionRepository, client, ankiConnectService, settingsService);
+                cardRepository, pendingDeletionRepository, client, ankiConnectService, settingsService, accountSyncTracker);
     }
 
     @Test
@@ -73,6 +76,7 @@ class AnkiConnectReconcilerTest {
         verify(cardRepository).save(failed);
         verify(ankiConnectService).deleteNote(99L, settings);
         verify(pendingDeletionRepository).delete(deletion);
+        verify(accountSyncTracker).requestSync(settings);
     }
 
     @Test
@@ -87,6 +91,22 @@ class AnkiConnectReconcilerTest {
         assertThat(status.error()).contains("Connection refused");
         verify(cardRepository, never()).findBySyncStateIn(any());
         verify(pendingDeletionRepository, never()).findAllByOrderByQueuedAtAsc();
+        verify(accountSyncTracker, never()).requestSync(any());
+    }
+
+    @Test
+    void syncNow_doesNotRequestAccountSyncWhenLocalWorkRemainsFailed() {
+        when(client.version(settings)).thenReturn(6);
+        when(cardRepository.findBySyncStateIn(List.of(SyncState.PENDING, SyncState.FAILED))).thenReturn(List.of());
+        when(pendingDeletionRepository.findAllByOrderByQueuedAtAsc()).thenReturn(List.of());
+        when(cardRepository.countBySyncState(any(SyncState.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0) == SyncState.FAILED ? 1L : 0L);
+
+        AnkiConnectStatus status = reconciler.syncNow();
+
+        assertThat(status.reachable()).isTrue();
+        assertThat(status.failedCardCount()).isEqualTo(1);
+        verify(accountSyncTracker, never()).requestSync(any());
     }
 
     private GeneralCard card(String id, SyncState state) {

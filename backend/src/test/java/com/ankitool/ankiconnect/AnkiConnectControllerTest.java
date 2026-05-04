@@ -80,13 +80,45 @@ class AnkiConnectControllerTest {
     }
 
     @Test
+    void syncNow_returnsAccountSyncFailureFieldsWithOkLocalStatus() throws Exception {
+        when(reconciler.syncNow()).thenReturn(new AnkiConnectStatus(
+                true,
+                6,
+                0,
+                0,
+                0,
+                Instant.parse("2026-05-04T12:00:00Z"),
+                null,
+                AnkiAccountSyncState.FAILED,
+                null,
+                "Anki account sync failed"));
+
+        mockMvc.perform(post("/api/anki-connect/sync-now"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.reachable").value(true))
+                .andExpect(jsonPath("$.accountSyncState").value("FAILED"))
+                .andExpect(jsonPath("$.accountSyncError").value("Anki account sync failed"));
+    }
+
+    @Test
     void status_returnsCachedStatusWithoutForcingSyncNow() throws Exception {
         when(reconciler.currentStatus()).thenReturn(new AnkiConnectStatus(
-                true, 6, 0, 0, 0, Instant.parse("2026-05-04T12:00:00Z"), null));
+                true,
+                6,
+                0,
+                0,
+                0,
+                Instant.parse("2026-05-04T12:00:00Z"),
+                null,
+                AnkiAccountSyncState.SYNCED,
+                Instant.parse("2026-05-04T12:00:02Z"),
+                null));
 
         mockMvc.perform(get("/api/anki-connect/status"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.reachable").value(true))
-                .andExpect(jsonPath("$.version").value(6));
+                .andExpect(jsonPath("$.version").value(6))
+                .andExpect(jsonPath("$.accountSyncState").value("SYNCED"))
+                .andExpect(jsonPath("$.lastAccountSyncedAt").exists());
     }
 }

@@ -28,7 +28,8 @@
          not show a broken player when TTS previously failed for this aspect (FR-008c). -->
     <audio th:if="${audioDataUrl != null}"
            id="ankiAudio"
-           autoplay
+           data-max-auto-plays="3"
+           preload="auto"
            th:src="${audioDataUrl}"
            style="display: none;">
     </audio>
@@ -36,12 +37,50 @@
     <button th:if="${audioDataUrl != null}"
             type="button"
             class="anki-front__replay"
-            onclick="var a=document.getElementById('ankiAudio');if(a){a.currentTime=0;a.play();}"
+            onclick="replayAnkiAudio()"
             style="margin-top: 1rem; padding: 0.55rem 0.9rem; border: 1px solid #cbd5e1;
                    border-radius: 0.5rem; background: #ffffff; color: #0f172a;
                    font-size: 0.95rem; font-weight: 700; cursor: pointer;">
       ▶ 再次播放
     </button>
+
+    <script th:if="${audioDataUrl != null}">
+      (function () {
+        const audio = document.getElementById('ankiAudio');
+        const maxAutoPlays = 3;
+        let playCount = 0;
+
+        function playFromBeginning() {
+          if (!audio) return;
+          audio.pause();
+          audio.currentTime = 0;
+          var playAttempt = audio.play();
+          if (playAttempt && typeof playAttempt.catch === 'function') {
+            playAttempt.catch(function () {});
+          }
+        }
+
+        window.replayAnkiAudio = function () {
+          playCount = maxAutoPlays;
+          playFromBeginning();
+        };
+
+        if (!audio) return;
+
+        audio.addEventListener('ended', function () {
+          playCount += 1;
+          if (playCount < maxAutoPlays) {
+            playFromBeginning();
+          }
+        });
+
+        audio.addEventListener('error', function () {
+          playCount = maxAutoPlays;
+        });
+
+        window.setTimeout(playFromBeginning, 0);
+      })();
+    </script>
 
   </div>
 </body>

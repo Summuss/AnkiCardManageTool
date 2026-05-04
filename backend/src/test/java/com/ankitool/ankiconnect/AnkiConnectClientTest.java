@@ -103,6 +103,35 @@ class AnkiConnectClientTest {
     }
 
     @Test
+    void sync_sendsJsonRpcEnvelopeWithoutParams() {
+        server.expect(requestTo("http://127.0.0.1:8765"))
+                .andExpect(method(HttpMethod.POST))
+                .andExpect(content().contentType(MediaType.APPLICATION_JSON))
+                .andExpect(jsonPath("$.action").value("sync"))
+                .andExpect(jsonPath("$.version").value(6))
+                .andExpect(jsonPath("$.params").doesNotExist())
+                .andRespond(withSuccess("{\"result\":null,\"error\":null}", MediaType.APPLICATION_JSON));
+
+        client.sync(settings);
+
+        server.verify();
+    }
+
+    @Test
+    void sync_ankiErrorMapsToFailedException() {
+        server.expect(requestTo("http://127.0.0.1:8765"))
+                .andExpect(method(HttpMethod.POST))
+                .andExpect(jsonPath("$.action").value("sync"))
+                .andRespond(withSuccess("{\"result\":null,\"error\":\"sync failed\"}", MediaType.APPLICATION_JSON));
+
+        assertThatThrownBy(() -> client.sync(settings))
+                .isInstanceOfSatisfying(AnkiConnectException.class, ex -> {
+                    assertThat(ex.getKind()).isEqualTo(AnkiConnectException.Kind.FAILED);
+                    assertThat(ex.getMessage()).contains("sync failed");
+                });
+    }
+
+    @Test
     void ankiErrorMapsToFailedException() {
         server.expect(requestTo("http://127.0.0.1:8765"))
                 .andRespond(withSuccess("{\"result\":null,\"error\":\"deck was not found\"}", MediaType.APPLICATION_JSON));

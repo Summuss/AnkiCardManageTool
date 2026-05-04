@@ -18,6 +18,13 @@
       <span th:if="${card.pitchAccent}" th:text="${card.pitchAccent}"></span>
     </p>
 
+    <!-- Optional part-of-speech context, omitted entirely when blank -->
+    <div th:if="${card.wordClass != null and !#strings.isEmpty(#strings.trim(card.wordClass))}"
+         style="display: inline-flex; align-items: center; gap: 0.5rem; margin-bottom: 1.5rem;
+                padding: 0.35rem 0.6rem; border-radius: 0.5rem; background: #eff6ff; color: #1d4ed8;">
+      <span th:text="${card.wordClass}" style="font-weight: 700;"></span>
+    </div>
+
     <!-- Definition: single string (v2 schema — was a list in feature 001) -->
     <div style="margin-bottom: 1.5rem;">
       <h3 style="margin: 0 0 0.5rem; font-size: 0.85rem; text-transform: uppercase;

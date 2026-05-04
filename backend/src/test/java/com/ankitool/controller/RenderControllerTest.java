@@ -1,6 +1,7 @@
 package com.ankitool.controller;
 
 import com.ankitool.model.AudioClip;
+import com.ankitool.model.CardType;
 import com.ankitool.model.VocabularyCard;
 import com.ankitool.service.CardService;
 import org.junit.jupiter.api.BeforeEach;
@@ -111,6 +112,54 @@ class RenderControllerTest {
     }
 
     @Test
+    void front_audioPrompt_includesThreePlayScript() throws Exception {
+        VocabularyCard vc = readingOnlyCard("たべる");
+        vc.setSpellingAudio(new AudioClip(new byte[]{0x77, 0x78, 0x79}, "audio/mpeg", Instant.now()));
+        when(cardService.get("card-r3")).thenReturn(vc);
+
+        mockMvc.perform(get("/render/card-r3/front"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("data-max-auto-plays=\"3\"")))
+                .andExpect(content().string(containsString("const maxAutoPlays = 3")))
+                .andExpect(content().string(containsString("playCount < maxAutoPlays")))
+                .andExpect(content().string(containsString("replayAnkiAudio")));
+    }
+
+    @Test
+    void front_audioPrompt_omitsThreePlayScriptWhenAudioMissing() throws Exception {
+        VocabularyCard vc = readingOnlyCard("たべる");
+        vc.setSpellingAudio(null);
+        when(cardService.get("card-r4")).thenReturn(vc);
+
+        mockMvc.perform(get("/render/card-r4/front"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(not(containsString("data-max-auto-plays"))))
+                .andExpect(content().string(not(containsString("playCount < maxAutoPlays"))));
+    }
+
+    @Test
+    void back_showsWordClassWhenPresent() throws Exception {
+        VocabularyCard vc = backCard("見送る", "verb");
+        when(cardService.get("card-back-word-class")).thenReturn(vc);
+
+        mockMvc.perform(get("/render/card-back-word-class/back"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("verb")))
+                .andExpect(content().string(not(containsString("Word class"))));
+    }
+
+    @Test
+    void back_omitsWordClassWhenBlank() throws Exception {
+        VocabularyCard vc = backCard("見送る", "");
+        when(cardService.get("card-back-no-word-class")).thenReturn(vc);
+
+        mockMvc.perform(get("/render/card-back-no-word-class/back"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(not(containsString("Word class"))))
+                .andExpect(content().string(not(containsString("undefined"))));
+    }
+
+    @Test
     void front_spellingPrompt_showsAspectLabel() throws Exception {
         VocabularyCard vc = new VocabularyCard();
         vc.setId("card-spelling");
@@ -180,6 +229,20 @@ class RenderControllerTest {
         vc.setReading(reading);      // non-empty → reading IS the only candidate prompt
         vc.setDefinition("");        // empty → not a candidate
         vc.setExamples(new ArrayList<>());
+        vc.setExampleAudios(new ArrayList<>());
+        return vc;
+    }
+
+    private VocabularyCard backCard(String spelling, String wordClass) {
+        VocabularyCard vc = new VocabularyCard();
+        vc.setId("card-back");
+        vc.setType(CardType.VOCABULARY);
+        vc.setSpelling(spelling);
+        vc.setReading("みおくる");
+        vc.setPitchAccent("0");
+        vc.setDefinition("送行");
+        vc.setWordClass(wordClass);
+        vc.setExamples(List.of("友人を駅まで見送る。"));
         vc.setExampleAudios(new ArrayList<>());
         return vc;
     }
