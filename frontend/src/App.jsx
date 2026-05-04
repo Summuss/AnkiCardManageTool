@@ -11,6 +11,7 @@
 import { BrowserRouter, Routes, Route } from 'react-router-dom'
 import CardListPage from './pages/CardListPage'
 import CardFormPage from './pages/CardFormPage'
+import SettingsPage from './pages/SettingsPage'
 
 function App() {
   return (
@@ -22,6 +23,8 @@ function App() {
         <Route path="/cards/new" element={<CardFormPage />} />
         {/* Edit an existing card identified by its MongoDB id */}
         <Route path="/cards/:id/edit" element={<CardFormPage />} />
+        {/* Runtime Anki Connect settings */}
+        <Route path="/settings" element={<SettingsPage />} />
       </Routes>
     </BrowserRouter>
   )

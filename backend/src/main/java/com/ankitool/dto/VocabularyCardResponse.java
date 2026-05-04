@@ -29,11 +29,14 @@ public class VocabularyCardResponse {
     private Set<String> tags;
     private Instant createdAt;
     private Instant updatedAt;
+    private Long ankiNoteId;
+    private String syncState;
 
     // --- Vocabulary-specific fields ---
     private String spelling;
     private String reading;
     private String pitchAccent;
+    private String wordClass;
     private String definition;
     private List<String> examples;
 
@@ -61,9 +64,12 @@ public class VocabularyCardResponse {
         r.tags = vc.getTags();
         r.createdAt = vc.getCreatedAt();
         r.updatedAt = vc.getUpdatedAt();
+        r.ankiNoteId = vc.getAnkiNoteId();
+        r.syncState = vc.getSyncState().name();
         r.spelling = vc.getSpelling();
         r.reading = vc.getReading();
         r.pitchAccent = vc.getPitchAccent();
+        r.wordClass = vc.getWordClass();
         r.definition = vc.getDefinition();
         r.examples = vc.getExamples();
 
@@ -121,9 +127,12 @@ public class VocabularyCardResponse {
     public Set<String> getTags() { return tags; }
     public Instant getCreatedAt() { return createdAt; }
     public Instant getUpdatedAt() { return updatedAt; }
+    public Long getAnkiNoteId() { return ankiNoteId; }
+    public String getSyncState() { return syncState; }
     public String getSpelling() { return spelling; }
     public String getReading() { return reading; }
     public String getPitchAccent() { return pitchAccent; }
+    public String getWordClass() { return wordClass; }
     public String getDefinition() { return definition; }
     public List<String> getExamples() { return examples; }
     public boolean isSpellingAudioSkip() { return spellingAudioSkip; }

@@ -72,6 +72,13 @@ button:focus-visible {
   margin-bottom: var(--space-5);
 }
 
+.page-header__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  align-items: center;
+}
+
 .page-title {
   margin: 0;
   font-size: var(--font-size-xl);
@@ -211,7 +218,8 @@ button:focus-visible {
 
 .type-badge,
 .tag-chip,
-.audio-warning-badge {
+.audio-warning-badge,
+.sync-badge {
   display: inline-flex;
   align-items: center;
   width: fit-content;
@@ -223,6 +231,23 @@ button:focus-visible {
 .type-badge {
   padding: var(--space-1) var(--space-2);
   font-weight: 800;
+}
+
+.sync-badge {
+  min-height: 1.75rem;
+  padding: var(--space-1) var(--space-2);
+  font-weight: 750;
+}
+
+.sync-badge--pending,
+.sync-badge--legacy {
+  background: var(--color-warning-soft);
+  color: #6f4700;
+}
+
+.sync-badge--failed {
+  background: var(--color-danger-soft);
+  color: #8f1d1d;
 }
 
 .type-badge--vocabulary {
@@ -272,9 +297,44 @@ button:focus-visible {
 }
 
 .regen-status,
+.settings-status,
 .empty-state,
 .loading-state {
   color: var(--color-text-muted);
+}
+
+.sync-now {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.sync-now__button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 7.5rem;
+  justify-content: center;
+}
+
+.sync-now__count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.5rem;
+  min-height: 1.5rem;
+  padding: 0 var(--space-1);
+  border-radius: 999px;
+  background: var(--color-warning-soft);
+  color: #6f4700;
+  font-size: var(--font-size-sm);
+  font-weight: 800;
+}
+
+.sync-now__message {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
 }
 
 /* Per-aspect "skip audio" toggle (feature 003).
@@ -453,6 +513,14 @@ button:focus-visible {
 .tag-input__option--create {
   color: var(--color-text-muted);
   font-style: italic;
+}
+
+.tag-input__option--close {
+  margin-top: var(--space-1);
+  border-top: 1px solid var(--color-border);
+  border-radius: 0 0 var(--radius-sm) var(--radius-sm);
+  color: var(--color-text-muted);
+  font-weight: 700;
 }
 
 .audio-warning-badge {

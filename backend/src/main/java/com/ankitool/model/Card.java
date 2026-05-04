@@ -36,6 +36,10 @@ public abstract class Card {
 
     private Instant updatedAt;
 
+    private Long ankiNoteId;
+
+    private SyncState syncState;
+
     public String getId() { return id; }
     public void setId(String id) { this.id = id; }
 
@@ -47,6 +51,14 @@ public abstract class Card {
 
     public Instant getUpdatedAt() { return updatedAt; }
     public void setUpdatedAt(Instant updatedAt) { this.updatedAt = updatedAt; }
+
+    public Long getAnkiNoteId() { return ankiNoteId; }
+    public void setAnkiNoteId(Long ankiNoteId) { this.ankiNoteId = ankiNoteId; }
+
+    public SyncState getSyncState() {
+        return syncState == null ? SyncState.NOT_SYNCED_LEGACY : syncState;
+    }
+    public void setSyncState(SyncState syncState) { this.syncState = syncState; }
 
     // tags is shared across all card types (VocabularyCard and GeneralCard).
     // The @Indexed annotation creates a MongoDB multi-key index on this field,

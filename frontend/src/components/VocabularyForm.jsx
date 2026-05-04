@@ -2,7 +2,7 @@
 //
 // Props:
 //   initialValue  — object pre-populating the fields; defaults to {} for create mode.
-//                   Shape: { spelling, reading, pitchAccent, definition, examples[], tags[],
+//                   Shape: { spelling, reading, pitchAccent, wordClass, definition, examples[], tags[],
 //                            hasMissingAudio, id,
 //                            spellingAudioSkip, definitionAudioSkip, exampleAudioSkips[] }
 //                   Note: v2 API uses singular "definition" (string), not "definitions" (array).
@@ -33,6 +33,9 @@ function VocabularyForm({ initialValue = {}, onSubmit }) {
 
   // pitchAccent — pitch pattern notation, e.g. "0" or "2" (optional).
   const [pitchAccent, setPitchAccent] = useState(initialValue.pitchAccent ?? '')
+
+  // wordClass — optional part-of-speech label filled from Moji's bracketed excerpt token.
+  const [wordClass, setWordClass] = useState(initialValue.wordClass ?? '')
 
   // definition — a single meaning string (required, per FR-001).
   // Each card holds exactly one definition; multiple meanings for the same word
@@ -118,6 +121,7 @@ function VocabularyForm({ initialValue = {}, onSubmit }) {
       spelling,
       reading,
       pitchAccent,
+      wordClass,
       // v2 API contract: singular "definition" string, not the former "definitions" array.
       definition,
       examples: cleanedExamples,
@@ -153,6 +157,7 @@ function VocabularyForm({ initialValue = {}, onSubmit }) {
     if (payload.spelling) setSpelling(payload.spelling)
     if (payload.reading) setReading(payload.reading)
     if (payload.pitchAccent) setPitchAccent(payload.pitchAccent)
+    setWordClass(payload.wordClass ?? '')
     setDefinition(payload.definition ?? '')
     const nextExamples = payload.examples ?? []
     setExamples(nextExamples)
@@ -222,6 +227,16 @@ function VocabularyForm({ initialValue = {}, onSubmit }) {
           className="field-control"
           value={pitchAccent}
           onChange={e => setPitchAccent(e.target.value)}
+        />
+      </label>
+
+      {/* wordClass — optional and editable; lookup auto-fill only provides a starting value. */}
+      <label className="field-label">
+        <span className="field-label__text">词类</span>
+        <input
+          className="field-control"
+          value={wordClass}
+          onChange={e => setWordClass(e.target.value)}
         />
       </label>
 
@@ -339,7 +354,7 @@ function VocabularyForm({ initialValue = {}, onSubmit }) {
         <WordSearchModal
           onClose={() => setIsSearchOpen(false)}
           onApply={applyAutoFill}
-          formSnapshot={{ spelling, reading, pitchAccent, definition, examples }}
+          formSnapshot={{ spelling, reading, pitchAccent, wordClass, definition, examples }}
         />
       )}
     </form>

@@ -1,9 +1,14 @@
 package com.ankitool.service;
 
+import com.ankitool.ankiconnect.AnkiConnectException;
+import com.ankitool.ankiconnect.AnkiConnectService;
+import com.ankitool.ankiconnect.PendingDeletion;
+import com.ankitool.ankiconnect.PendingDeletionRepository;
 import com.ankitool.model.AudioClip;
 import com.ankitool.model.Card;
 import com.ankitool.model.CardType;
 import com.ankitool.model.GeneralCard;
+import com.ankitool.model.SyncState;
 import com.ankitool.model.VocabularyCard;
 import com.ankitool.repository.CardRepository;
 import com.ankitool.tts.TtsService;
@@ -25,7 +30,9 @@ import java.util.Set;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.lenient;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -38,6 +45,12 @@ class CardServiceTest {
 
     @Mock
     private TtsService ttsService;
+
+    @Mock
+    private AnkiConnectService ankiConnectService;
+
+    @Mock
+    private PendingDeletionRepository pendingDeletionRepository;
 
     private CardService cardService;
 
@@ -60,6 +73,78 @@ class CardServiceTest {
         assertThat(saved.getTags()).containsExactly("food", "verb");
         verify(repository).save(card);
         verifyNoInteractions(ttsService);
+    }
+
+    @Test
+    void create_marksPendingThenPersistsPostSyncState() {
+        CardService syncingService = new CardService(repository, ttsService, ankiConnectService, pendingDeletionRepository);
+        GeneralCard card = new GeneralCard();
+        card.setType(CardType.GENERAL);
+        card.setContent("Grammar note");
+
+        when(ankiConnectService.syncUpsert(card)).thenAnswer(invocation -> {
+            Card saved = invocation.getArgument(0);
+            saved.setAnkiNoteId(42L);
+            saved.setSyncState(SyncState.SYNCED);
+            return saved;
+        });
+
+        Card saved = syncingService.create(card);
+
+        assertThat(saved.getAnkiNoteId()).isEqualTo(42L);
+        assertThat(saved.getSyncState()).isEqualTo(SyncState.SYNCED);
+        verify(ankiConnectService).syncUpsert(card);
+        verify(repository, times(2)).save(card);
+    }
+
+    @Test
+    void update_copiesExistingAnkiNoteIdAndSyncsSavedCard() {
+        CardService syncingService = new CardService(repository, ttsService, ankiConnectService, pendingDeletionRepository);
+        GeneralCard existing = new GeneralCard();
+        existing.setId("card-1");
+        existing.setType(CardType.GENERAL);
+        existing.setContent("Old");
+        existing.setAnkiNoteId(99L);
+        existing.setSyncState(SyncState.SYNCED);
+        existing.setCreatedAt(Instant.parse("2026-05-02T10:00:00Z"));
+
+        GeneralCard incoming = new GeneralCard();
+        incoming.setType(CardType.GENERAL);
+        incoming.setContent("New");
+
+        when(repository.findById("card-1")).thenReturn(Optional.of(existing));
+        when(ankiConnectService.syncUpsert(incoming)).thenAnswer(invocation -> {
+            Card saved = invocation.getArgument(0);
+            saved.setSyncState(SyncState.SYNCED);
+            return saved;
+        });
+
+        Card saved = syncingService.update("card-1", incoming);
+
+        assertThat(saved.getAnkiNoteId()).isEqualTo(99L);
+        assertThat(saved.getSyncState()).isEqualTo(SyncState.SYNCED);
+        verify(ankiConnectService).syncUpsert(incoming);
+        verify(repository, times(2)).save(incoming);
+    }
+
+    @Test
+    void delete_queuesPendingDeletionWhenAnkiDeleteFails() {
+        CardService syncingService = new CardService(repository, ttsService, ankiConnectService, pendingDeletionRepository);
+        GeneralCard existing = new GeneralCard();
+        existing.setId("card-1");
+        existing.setType(CardType.GENERAL);
+        existing.setContent("Old");
+        existing.setAnkiNoteId(77L);
+        when(repository.findById("card-1")).thenReturn(Optional.of(existing));
+        doThrow(AnkiConnectException.unreachable("Connection refused", null))
+                .when(ankiConnectService).deleteNote(77L);
+
+        syncingService.delete("card-1");
+
+        ArgumentCaptor<PendingDeletion> deletion = ArgumentCaptor.forClass(PendingDeletion.class);
+        verify(repository).deleteById("card-1");
+        verify(pendingDeletionRepository).save(deletion.capture());
+        assertThat(deletion.getValue().getAnkiNoteId()).isEqualTo(77L);
     }
 
     @Test

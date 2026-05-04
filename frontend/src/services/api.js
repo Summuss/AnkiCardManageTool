@@ -7,6 +7,7 @@ const API_ROOT = 'http://192.168.3.3:8080/api';
 const BASE_URL = `${API_ROOT}/cards`;
 const TAGS_URL = `${API_ROOT}/tags`;
 const DICTIONARY_URL = `${API_ROOT}/dictionary`;
+const ANKI_CONNECT_URL = `${API_ROOT}/anki-connect`;
 
 async function parseJsonOrThrow(response) {
     const data = await response.json().catch(() => ({}));
@@ -119,4 +120,38 @@ export async function getWordDetail(wordId, options = {}) {
         signal: options.signal,
     });
     return parseJsonOrThrow(response);
+}
+
+// Fetch the runtime Anki Connect settings used by the backend sync layer.
+// The backend returns defaults when the singleton settings document does not exist yet.
+export async function getAnkiConnectSettings() {
+    const response = await fetch(`${ANKI_CONNECT_URL}/settings`);
+    return parseJsonOrThrow(response);
+}
+
+// Save the singleton Anki Connect settings document.
+export async function saveAnkiConnectSettings(payload) {
+    const response = await fetch(`${ANKI_CONNECT_URL}/settings`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+    });
+    return parseJsonOrThrow(response);
+}
+
+// Return the latest cached reachability and pending-count status.
+export async function getAnkiConnectStatus() {
+    const response = await fetch(`${ANKI_CONNECT_URL}/status`);
+    return parseJsonOrThrow(response);
+}
+
+// Trigger a reconciliation pass. A 503 still carries a useful status body, so
+// callers receive it instead of losing pending counts behind an exception.
+export async function syncAnkiNow() {
+    const response = await fetch(`${ANKI_CONNECT_URL}/sync-now`, { method: 'POST' });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok && response.status !== 503) {
+        throw new Error(data.message || `Request failed with status ${response.status}`);
+    }
+    return data;
 }

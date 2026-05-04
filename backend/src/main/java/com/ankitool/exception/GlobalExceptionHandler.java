@@ -1,5 +1,6 @@
 package com.ankitool.exception;
 
+import com.ankitool.ankiconnect.AnkiConnectException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -59,5 +60,17 @@ public class GlobalExceptionHandler {
         body.put("message", ex.getMessage());
         body.put("status", HttpStatus.BAD_GATEWAY.value());
         return ResponseEntity.status(HttpStatus.BAD_GATEWAY).body(body);
+    }
+
+    @ExceptionHandler(AnkiConnectException.class)
+    public ResponseEntity<Map<String, Object>> handleAnkiConnect(AnkiConnectException ex) {
+        HttpStatus status = ex.isValidation()
+                ? HttpStatus.BAD_REQUEST
+                : ex.isUnreachable() ? HttpStatus.SERVICE_UNAVAILABLE : HttpStatus.BAD_GATEWAY;
+        Map<String, Object> body = new HashMap<>();
+        body.put("error", ex.isValidation() ? "validation_failed" : "anki_connect_error");
+        body.put("message", ex.getMessage());
+        body.put("status", status.value());
+        return ResponseEntity.status(status).body(body);
     }
 }

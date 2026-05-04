@@ -34,7 +34,7 @@ class DictionaryServiceTest {
                 new MojiClient.MojiWordList(List.of(
                         new MojiClient.MojiSearchItem("word-1", 102, "みおくる | 見送る", null),
                         new MojiClient.MojiSearchItem("grammar-1", 106, "grammar result", "ignored"),
-                        new MojiClient.MojiSearchItem("word-2", 102, "みおく | 見置く", "snippet")
+                        new MojiClient.MojiSearchItem("word-2", 102, "みおく | 見置く", "[他动·五段] snippet")
                 ))
         );
         when(mojiClient.search("みおく")).thenReturn(response);
@@ -42,9 +42,28 @@ class DictionaryServiceTest {
         List<DictionarySearchResultDto> results = dictionaryService.search("みおく");
 
         assertThat(results).containsExactly(
-                new DictionarySearchResultDto("word-1", "みおくる | 見送る", ""),
-                new DictionarySearchResultDto("word-2", "みおく | 見置く", "snippet")
+                new DictionarySearchResultDto("word-1", "みおくる | 見送る", "", ""),
+                new DictionarySearchResultDto("word-2", "みおく | 見置く", "[他动·五段] snippet", "他动·五段")
         );
+    }
+
+    @Test
+    void search_extractsWordClassFromOnlyTheFirstLeadingBracketGroup() {
+        MojiClient.MojiSearchResponse response = new MojiClient.MojiSearchResponse(
+                new MojiClient.MojiWordList(List.of(
+                        new MojiClient.MojiSearchItem("word-1", 102, "見送る", "[ 他动·五段 ] 送行"),
+                        new MojiClient.MojiSearchItem("word-2", 102, "見置く", "[a][b] text"),
+                        new MojiClient.MojiSearchItem("word-3", 102, "空", "[] empty"),
+                        new MojiClient.MojiSearchItem("word-4", 102, "plain", "no bracket"),
+                        new MojiClient.MojiSearchItem("word-5", 102, "broken", "[未閉合")
+                ))
+        );
+        when(mojiClient.search("edge")).thenReturn(response);
+
+        List<DictionarySearchResultDto> results = dictionaryService.search("edge");
+
+        assertThat(results).extracting(DictionarySearchResultDto::wordClass)
+                .containsExactly("他动·五段", "a", "", "", "");
     }
 
     @Test

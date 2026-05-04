@@ -34,7 +34,8 @@ public class DictionaryService {
                 .map(item -> new DictionarySearchResultDto(
                         defaultString(item.targetId()),
                         defaultString(item.title()),
-                        defaultString(item.excerpt())
+                        defaultString(item.excerpt()),
+                        extractWordClass(item.excerpt())
                 ))
                 .toList();
     }
@@ -76,6 +77,17 @@ public class DictionaryService {
 
     private String defaultString(String value) {
         return value == null ? "" : value;
+    }
+
+    private String extractWordClass(String excerpt) {
+        if (excerpt == null || !excerpt.startsWith("[")) {
+            return "";
+        }
+        int end = excerpt.indexOf(']');
+        if (end <= 1) {
+            return "";
+        }
+        return excerpt.substring(1, end).trim();
     }
 
     private String exampleJoinKey(MojiClient.MojiSubdetail subdetail) {

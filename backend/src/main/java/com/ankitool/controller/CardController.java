@@ -31,17 +31,19 @@ public class CardController {
     // type and search compose as logical AND: type filter runs first, search narrows further.
     // A blank or absent search param is a no-op (returns everything that passes the type filter).
     @GetMapping
-    public List<Card> list(@RequestParam(required = false) CardType type,
-                           @RequestParam(required = false) String search) {
+    public List<Object> list(@RequestParam(required = false) CardType type,
+                             @RequestParam(required = false) String search) {
         List<Card> cards = cardService.list(Optional.ofNullable(type));
-        return searchService.filter(cards, search);
+        return searchService.filter(cards, search).stream()
+                .map(this::toResponse)
+                .toList();
     }
 
     // Returns the card; for VocabularyCard the DTO adds audioStatus + hasMissingAudio.
     @GetMapping("/{id}")
     public Object get(@PathVariable String id) {
         Card card = cardService.get(id);
-        return card instanceof VocabularyCard vc ? VocabularyCardResponse.from(vc) : card;
+        return toResponse(card);
     }
 
     // Creates a card; for VocabularyCard the response includes the audioStatus computed after TTS.
@@ -49,14 +51,14 @@ public class CardController {
     @ResponseStatus(HttpStatus.CREATED)
     public Object create(@Valid @RequestBody Card card) {
         Card saved = cardService.create(card);
-        return saved instanceof VocabularyCard vc ? VocabularyCardResponse.from(vc) : saved;
+        return toResponse(saved);
     }
 
     // Updates a card; for VocabularyCard the response includes the updated audioStatus.
     @PutMapping("/{id}")
     public Object update(@PathVariable String id, @Valid @RequestBody Card card) {
         Card saved = cardService.update(id, card);
-        return saved instanceof VocabularyCard vc ? VocabularyCardResponse.from(vc) : saved;
+        return toResponse(saved);
     }
 
     @DeleteMapping("/{id}")
@@ -90,5 +92,9 @@ public class CardController {
 
         Card saved = cardService.saveOnly(vc);
         return ResponseEntity.ok(VocabularyCardResponse.from((VocabularyCard) saved));
+    }
+
+    private Object toResponse(Card card) {
+        return card instanceof VocabularyCard vc ? VocabularyCardResponse.from(vc) : card;
     }
 }

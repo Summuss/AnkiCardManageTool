@@ -1,9 +1,14 @@
 package com.ankitool.service;
 
+import com.ankitool.ankiconnect.AnkiConnectException;
+import com.ankitool.ankiconnect.AnkiConnectService;
+import com.ankitool.ankiconnect.PendingDeletion;
+import com.ankitool.ankiconnect.PendingDeletionRepository;
 import com.ankitool.exception.CardNotFoundException;
 import com.ankitool.model.AudioClip;
 import com.ankitool.model.Card;
 import com.ankitool.model.CardType;
+import com.ankitool.model.SyncState;
 import com.ankitool.model.VocabularyCard;
 import com.ankitool.repository.CardRepository;
 import com.ankitool.tts.TtsService;
@@ -26,12 +31,23 @@ public class CardService {
 
     private final CardRepository repository;
     private final TtsService ttsService;
+    private final AnkiConnectService ankiConnectService;
+    private final PendingDeletionRepository pendingDeletionRepository;
 
     // TtsService is optional-style: injected but gracefully handles absent client internally.
     @Autowired
-    public CardService(CardRepository repository, TtsService ttsService) {
+    public CardService(CardRepository repository,
+                       TtsService ttsService,
+                       AnkiConnectService ankiConnectService,
+                       PendingDeletionRepository pendingDeletionRepository) {
         this.repository = repository;
         this.ttsService = ttsService;
+        this.ankiConnectService = ankiConnectService;
+        this.pendingDeletionRepository = pendingDeletionRepository;
+    }
+
+    public CardService(CardRepository repository, TtsService ttsService) {
+        this(repository, ttsService, null, null);
     }
 
     // Return all cards, or filter by type when typeFilter is present.
@@ -59,9 +75,12 @@ public class CardService {
         normalizeTags(card);
         if (card instanceof VocabularyCard vc) {
             normalizeExampleSkips(vc);
+            normalizeVocabularyText(vc);
             generateAllAudio(vc);
         }
-        return repository.save(card);
+        card.setSyncState(SyncState.PENDING);
+        Card saved = repository.save(card);
+        return syncAfterLocalSave(saved);
     }
 
     // Replace the mutable fields of an existing card.
@@ -74,19 +93,38 @@ public class CardService {
         incoming.setId(existing.getId());
         incoming.setType(existing.getType());
         incoming.setCreatedAt(existing.getCreatedAt());
+        incoming.setAnkiNoteId(existing.getAnkiNoteId());
+        incoming.setSyncState(SyncState.PENDING);
         incoming.setUpdatedAt(Instant.now());
         normalizeTags(incoming);
         if (incoming instanceof VocabularyCard incomingVc && existing instanceof VocabularyCard existingVc) {
             normalizeExampleSkips(incomingVc);
+            normalizeVocabularyText(incomingVc);
             regenerateChangedAudio(incomingVc, existingVc);
         }
-        return repository.save(incoming);
+        Card saved = repository.save(incoming);
+        return syncAfterLocalSave(saved);
     }
 
     // Verify the card exists (throws CardNotFoundException if not), then remove it.
     public void delete(String id) {
-        get(id);
+        Card existing = get(id);
         repository.deleteById(id);
+        if (existing.getAnkiNoteId() != null && ankiConnectService != null && pendingDeletionRepository != null) {
+            try {
+                ankiConnectService.deleteNote(existing.getAnkiNoteId());
+            } catch (AnkiConnectException ex) {
+                pendingDeletionRepository.save(PendingDeletion.forNoteId(existing.getAnkiNoteId()));
+            }
+        }
+    }
+
+    private Card syncAfterLocalSave(Card saved) {
+        if (ankiConnectService == null) {
+            return saved;
+        }
+        Card synced = ankiConnectService.syncUpsert(saved);
+        return repository.save(synced);
     }
 
     // --- Audio helpers ---
@@ -280,7 +318,8 @@ public class CardService {
     // Used by the regenerate-audio endpoint after audio has been updated in place.
     public Card saveOnly(VocabularyCard vc) {
         vc.setUpdatedAt(Instant.now());
-        return repository.save(vc);
+        Card saved = repository.save(vc);
+        return syncAfterLocalSave(saved);
     }
 
     private boolean isNonEmpty(String s) {
@@ -315,5 +354,13 @@ public class CardService {
                         .map(TagService::normalize)
                         .collect(Collectors.toCollection(LinkedHashSet::new))
         );
+    }
+
+    private void normalizeVocabularyText(VocabularyCard vc) {
+        vc.setWordClass(trimToEmpty(vc.getWordClass()));
+    }
+
+    private String trimToEmpty(String value) {
+        return value == null ? "" : value.trim();
     }
 }

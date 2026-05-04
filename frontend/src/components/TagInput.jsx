@@ -86,6 +86,8 @@ function TagInput({ tags = [], onChange }) {
       // Backspace on empty input removes the last selected tag.
       if (tags.length > 0) onChange(tags.slice(0, -1))
     } else if (e.key === 'Escape') {
+      e.preventDefault()
+      e.stopPropagation()
       setIsOpen(false)
     }
   }
@@ -132,8 +134,8 @@ function TagInput({ tags = [], onChange }) {
         />
       </div>
 
-      {/* Dropdown suggestion list — only rendered when isOpen and there is something to show */}
-      {isOpen && (suggestions.length > 0 || showCreate) && (
+      {/* Dropdown suggestion list — includes a close affordance even when no suggestions match. */}
+      {isOpen && (
         <ul
           className="tag-input__dropdown"
         >
@@ -157,6 +159,14 @@ function TagInput({ tags = [], onChange }) {
               Add &ldquo;{inputValue.trim()}&rdquo;
             </li>
           )}
+
+          {/* Visible close option so the dropdown is dismissable without choosing a tag. */}
+          <li
+            className="tag-input__option tag-input__option--close"
+            onMouseDown={e => { e.preventDefault(); setIsOpen(false) }}
+          >
+            ✕ Close
+          </li>
         </ul>
       )}
     </div>

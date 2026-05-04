@@ -127,6 +127,7 @@ function WordSearchModal({ onClose, onApply, formSnapshot }) {
       spelling: detail?.spelling ?? '',
       reading: detail?.reading ?? '',
       pitchAccent: detail?.pitchAccent ?? '',
+      wordClass: selectedResult?.wordClass ?? '',
       definition: definition.text,
       examples: definition.examples ?? [],
     }
@@ -138,6 +139,7 @@ function WordSearchModal({ onClose, onApply, formSnapshot }) {
       snapshot.spelling?.trim() && payload.spelling ? 'Spelling' : '',
       snapshot.reading?.trim() && payload.reading ? 'Reading' : '',
       snapshot.pitchAccent?.trim() && payload.pitchAccent ? 'Pitch accent' : '',
+      snapshot.wordClass?.trim() && payload.wordClass ? 'Word class' : '',
       snapshot.definition?.trim() && payload.definition ? 'Definition' : '',
       (snapshot.examples ?? []).some(example => example.trim() !== '') ? 'Examples' : '',
     ].filter(Boolean)

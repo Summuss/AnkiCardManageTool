@@ -32,7 +32,7 @@ class DictionaryControllerTest {
     @Test
     void search_returnsProjectedResults() throws Exception {
         when(dictionaryService.search("みおく")).thenReturn(List.of(
-                new DictionarySearchResultDto("198949703", "みおくる | 見送る", "snippet")
+                new DictionarySearchResultDto("198949703", "みおくる | 見送る", "[他动·五段] snippet", "他动·五段")
         ));
 
         mockMvc.perform(get("/api/dictionary/search").param("text", "みおく"))
@@ -40,7 +40,8 @@ class DictionaryControllerTest {
                 .andExpect(jsonPath("$", hasSize(1)))
                 .andExpect(jsonPath("$[0].wordId").value("198949703"))
                 .andExpect(jsonPath("$[0].title").value("みおくる | 見送る"))
-                .andExpect(jsonPath("$[0].excerpt").value("snippet"));
+                .andExpect(jsonPath("$[0].excerpt").value("[他动·五段] snippet"))
+                .andExpect(jsonPath("$[0].wordClass").value("他动·五段"));
     }
 
     @Test

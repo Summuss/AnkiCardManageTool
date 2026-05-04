@@ -1,6 +1,7 @@
 package com.ankitool.controller;
 
 import com.ankitool.exception.CardNotFoundException;
+import com.ankitool.model.Aspect;
 import com.ankitool.model.AudioClip;
 import com.ankitool.model.Card;
 import com.ankitool.model.VocabularyCard;
@@ -18,6 +19,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import java.util.ArrayList;
 import java.util.Base64;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.stream.IntStream;
 
@@ -26,6 +28,12 @@ import java.util.stream.IntStream;
 public class RenderController {
 
     private final CardService cardService;
+    private static final Map<Aspect, String> ASPECT_LABELS = Map.of(
+            Aspect.SPELLING, "拼写",
+            Aspect.READING, "发音",
+            Aspect.DEFINITION, "释义",
+            Aspect.EXAMPLE, "例句"
+    );
 
     public RenderController(CardService cardService) {
         this.cardService = cardService;
@@ -83,18 +91,18 @@ public class RenderController {
             return "general";
         }
 
-        // Build the list of (text, clip) pairs for every non-empty aspect.
-        // Each pair is a two-element Object[]: [0]=displayText, [1]=AudioClip (may be null).
-        List<Object[]> candidates = new ArrayList<>();
+        // Build the list of prompt candidates for every non-empty aspect.
+        // Each candidate carries its aspect so the template can label the prompt.
+        List<FrontCandidate> candidates = new ArrayList<>();
         if (isNonEmpty(vc.getSpelling()))
-            candidates.add(new Object[]{vc.getSpelling(), vc.getSpellingAudio()});
+            candidates.add(new FrontCandidate(vc.getSpelling(), vc.getSpellingAudio(), Aspect.SPELLING));
         // Reading shares spelling's audio (US3 / FR-014). When the picker lands on the
         // reading prompt we play the spelling clip; if spellingAudio is null, the template
         // omits the <audio> element entirely (silent prompt — per spec Q1 clarification).
         if (isNonEmpty(vc.getReading()))
-            candidates.add(new Object[]{vc.getReading(), vc.getSpellingAudio()});
+            candidates.add(new FrontCandidate(vc.getReading(), vc.getSpellingAudio(), Aspect.READING));
         if (isNonEmpty(vc.getDefinition()))
-            candidates.add(new Object[]{vc.getDefinition(), vc.getDefinitionAudio()});
+            candidates.add(new FrontCandidate(vc.getDefinition(), vc.getDefinitionAudio(), Aspect.DEFINITION));
 
         // Add one randomly-selected example (if any non-empty examples exist).
         List<String> examples = vc.getExamples();
@@ -106,18 +114,19 @@ public class RenderController {
         if (!exampleIndices.isEmpty()) {
             int pick = exampleIndices.get(ThreadLocalRandom.current().nextInt(exampleIndices.size()));
             AudioClip clip = pick < exAudios.size() ? exAudios.get(pick) : null;
-            candidates.add(new Object[]{examples.get(pick), clip});
+            candidates.add(new FrontCandidate(examples.get(pick), clip, Aspect.EXAMPLE));
         }
 
         // Choose one candidate at random.
-        Object[] chosen = candidates.isEmpty()
-                ? new Object[]{vc.getSpelling(), null}  // fallback: spelling with no audio
+        FrontCandidate chosen = candidates.isEmpty()
+                ? new FrontCandidate(vc.getSpelling(), null, Aspect.SPELLING)
                 : candidates.get(ThreadLocalRandom.current().nextInt(candidates.size()));
 
-        String prompt = (String) chosen[0];
-        AudioClip clip = (AudioClip) chosen[1];
+        String prompt = chosen.prompt();
+        AudioClip clip = chosen.audio();
 
         model.addAttribute("prompt", prompt);
+        model.addAttribute("aspectLabel", ASPECT_LABELS.get(chosen.aspect()));
 
         // Build an inline data URL only when audio bytes exist for the chosen aspect.
         // The template omits the <audio> element entirely when audioDataUrl is null (FR-008c).
@@ -135,6 +144,9 @@ public class RenderController {
     // Null-safe non-empty check used when filtering candidates.
     private boolean isNonEmpty(String s) {
         return s != null && !s.isBlank();
+    }
+
+    private record FrontCandidate(String prompt, AudioClip audio, Aspect aspect) {
     }
 
     // Return 404 with a plain HTML body when the requested card does not exist.

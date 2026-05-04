@@ -9,6 +9,13 @@
        style="font-family: sans-serif; max-width: 640px; margin: 0 auto;
               padding: 2rem; text-align: center;">
 
+    <!-- Visible label for the chosen prompt aspect: 拼写 / 发音 / 释义 / 例句. -->
+    <div class="anki-front__aspect"
+         style="display: inline-block; margin-bottom: 0.75rem; padding: 0.25rem 0.6rem;
+                border-radius: 999px; background: #e0f2fe; color: #075985;
+                font-size: 0.9rem; font-weight: 700;"
+         th:text="${aspectLabel}">拼写</div>
+
     <!-- Single randomly-chosen prompt text (spelling / reading / definition / one example).
          The controller places the chosen text in the "prompt" model attribute. -->
     <div class="anki-front__prompt"
@@ -20,10 +27,21 @@
          The audio element is omitted entirely when audioDataUrl is null so that Anki does
          not show a broken player when TTS previously failed for this aspect (FR-008c). -->
     <audio th:if="${audioDataUrl != null}"
+           id="ankiAudio"
            autoplay
            th:src="${audioDataUrl}"
            style="display: none;">
     </audio>
+
+    <button th:if="${audioDataUrl != null}"
+            type="button"
+            class="anki-front__replay"
+            onclick="var a=document.getElementById('ankiAudio');if(a){a.currentTime=0;a.play();}"
+            style="margin-top: 1rem; padding: 0.55rem 0.9rem; border: 1px solid #cbd5e1;
+                   border-radius: 0.5rem; background: #ffffff; color: #0f172a;
+                   font-size: 0.95rem; font-weight: 700; cursor: pointer;">
+      ▶ 再次播放
+    </button>
 
   </div>
 </body>

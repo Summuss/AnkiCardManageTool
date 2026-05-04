@@ -28,6 +28,9 @@ public class VocabularyCard extends Card {
     // Pitch accent pattern, e.g. "0" or "2" (optional).
     private String pitchAccent;
 
+    // Optional part-of-speech / word-class tag extracted from dictionary excerpts.
+    private String wordClass = "";
+
     // A single meaning for this card — was previously List<String> definitions.
     // The MultiDefinitionSplitRunner migrates any legacy multi-definition documents
     // on startup so this field is never populated from the old array format.
@@ -75,6 +78,9 @@ public class VocabularyCard extends Card {
 
     public String getPitchAccent() { return pitchAccent; }
     public void setPitchAccent(String pitchAccent) { this.pitchAccent = pitchAccent; }
+
+    public String getWordClass() { return wordClass == null ? "" : wordClass; }
+    public void setWordClass(String wordClass) { this.wordClass = wordClass == null ? "" : wordClass; }
 
     public String getDefinition() { return definition; }
     public void setDefinition(String definition) { this.definition = definition; }

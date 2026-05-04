@@ -84,8 +84,11 @@ class RenderControllerTest {
                 .andExpect(status().isOk())
                 // Prompt text is the reading.
                 .andExpect(content().string(containsString("たべる")))
+                .andExpect(content().string(containsString("发音")))
                 // <audio> element is rendered (autoplay via inline data URL).
                 .andExpect(content().string(containsString("<audio")))
+                .andExpect(content().string(containsString("id=\"ankiAudio\"")))
+                .andExpect(content().string(containsString("再次播放")))
                 // The base64 of {0x77, 0x78, 0x79} is "d3h5".
                 .andExpect(content().string(containsString("d3h5")));
     }
@@ -101,8 +104,61 @@ class RenderControllerTest {
         mockMvc.perform(get("/render/card-r2/front"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("たべる")))
+                .andExpect(content().string(containsString("发音")))
                 // No <audio> tag should be in the rendered HTML.
-                .andExpect(content().string(not(containsString("<audio"))));
+                .andExpect(content().string(not(containsString("<audio"))))
+                .andExpect(content().string(not(containsString("再次播放"))));
+    }
+
+    @Test
+    void front_spellingPrompt_showsAspectLabel() throws Exception {
+        VocabularyCard vc = new VocabularyCard();
+        vc.setId("card-spelling");
+        vc.setSpelling("見送る");
+        vc.setReading("");
+        vc.setDefinition("");
+        vc.setExamples(new ArrayList<>());
+        vc.setExampleAudios(new ArrayList<>());
+        when(cardService.get("card-spelling")).thenReturn(vc);
+
+        mockMvc.perform(get("/render/card-spelling/front"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("見送る")))
+                .andExpect(content().string(containsString("拼写")));
+    }
+
+    @Test
+    void front_definitionPrompt_showsAspectLabel() throws Exception {
+        VocabularyCard vc = new VocabularyCard();
+        vc.setId("card-definition");
+        vc.setSpelling("");
+        vc.setReading("");
+        vc.setDefinition("送行");
+        vc.setExamples(new ArrayList<>());
+        vc.setExampleAudios(new ArrayList<>());
+        when(cardService.get("card-definition")).thenReturn(vc);
+
+        mockMvc.perform(get("/render/card-definition/front"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("送行")))
+                .andExpect(content().string(containsString("释义")));
+    }
+
+    @Test
+    void front_examplePrompt_showsAspectLabel() throws Exception {
+        VocabularyCard vc = new VocabularyCard();
+        vc.setId("card-example");
+        vc.setSpelling("");
+        vc.setReading("");
+        vc.setDefinition("");
+        vc.setExamples(List.of("飛んでいく鳥を見送る。"));
+        vc.setExampleAudios(new ArrayList<>());
+        when(cardService.get("card-example")).thenReturn(vc);
+
+        mockMvc.perform(get("/render/card-example/front"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("飛んでいく鳥を見送る。")))
+                .andExpect(content().string(containsString("例句")));
     }
 
     /**

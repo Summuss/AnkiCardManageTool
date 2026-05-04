@@ -8,6 +8,7 @@ import AudioWarningBadge from './AudioWarningBadge'
 
 function CardListItem({ card, onClick }) {
   const typeClass = card.type === 'VOCABULARY' ? 'type-badge--vocabulary' : 'type-badge--general'
+  const syncBadge = syncBadgeFor(card.syncState)
 
   // Keyboard activation mirrors click activation so each card is reachable
   // without depending on pointer hover.
@@ -29,6 +30,11 @@ function CardListItem({ card, onClick }) {
       {/* Type badge — coloured pill identifying VOCABULARY or GENERAL */}
       <div className="card-list-item__header">
         <span className={`type-badge ${typeClass}`}>{card.type}</span>
+        {syncBadge && (
+          <span className={`sync-badge sync-badge--${syncBadge.kind}`} title={syncBadge.title}>
+            {syncBadge.label}
+          </span>
+        )}
       </div>
 
       {/* Main summary + optional disambiguation line.
@@ -67,6 +73,17 @@ function CardListItem({ card, onClick }) {
       </div>
     </article>
   )
+}
+
+function syncBadgeFor(syncState) {
+  if (!syncState || syncState === 'SYNCED') return null
+  if (syncState === 'FAILED') {
+    return { kind: 'failed', label: 'sync failed', title: 'Anki Connect rejected the last sync attempt' }
+  }
+  if (syncState === 'NOT_SYNCED_LEGACY') {
+    return { kind: 'legacy', label: 'not synced', title: 'Legacy card: edit it to send it to Anki' }
+  }
+  return { kind: 'pending', label: 'not synced', title: 'Awaiting Anki Connect' }
 }
 
 export default CardListItem

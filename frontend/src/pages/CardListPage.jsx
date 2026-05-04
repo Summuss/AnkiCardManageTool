@@ -15,6 +15,7 @@ import { useNavigate } from 'react-router-dom'
 import { listCards } from '../services/api'
 import CardList from '../components/CardList'
 import SearchBox from '../components/SearchBox'
+import SyncNowButton from '../components/SyncNowButton'
 
 function CardListPage() {
 
@@ -36,12 +37,16 @@ function CardListPage() {
     setSearchTerm(value)
   }, [])
 
+  const loadCards = useCallback(() => {
+    listCards(filter || undefined, searchTerm || undefined).then(setCards)
+  }, [filter, searchTerm])
+
   // Fetch (or re-fetch) the card list whenever the type filter or search term changes.
   // Both parameters are passed to the backend; the backend applies type filter first,
   // then substring search, so results are the logical AND of both filters.
   useEffect(() => {
-    listCards(filter || undefined, searchTerm || undefined).then(setCards)
-  }, [filter, searchTerm])
+    loadCards()
+  }, [loadCards])
 
   // Navigate to the edit form for the card the user clicked
   function handleSelectCard(card) {
@@ -52,6 +57,10 @@ function CardListPage() {
     <main className="app-page">
       <header className="page-header">
         <h1 className="page-title">Anki Card Manager</h1>
+        <div className="page-header__actions">
+          <SyncNowButton onSynced={loadCards} />
+          <button type="button" className="secondary-button" onClick={() => navigate('/settings')}>Settings</button>
+        </div>
       </header>
 
       {/* Controls row: search box + type filter + new-card button */}
