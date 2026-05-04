@@ -1,23 +1,18 @@
-// SyncNowButton.jsx — small Anki Connect status badge plus manual sync command.
+// SyncNowButton.jsx — compact pill button with sync icon, label, count badge.
 //
-// The backend owns all Anki Connect traffic; this component only asks the backend
-// for cached status and triggers the server-side reconciliation endpoint.
+// Behaviour is unchanged from the original: poll status on mount, run sync on
+// click, surface a brief feedback line. Only the visuals were lifted to match
+// the new design system (icon, badge, hide label on small screens).
 
 import { useEffect, useState } from 'react'
 import { getAnkiConnectStatus, syncAnkiNow } from '../services/api'
+import Icon from './Icon'
 
 function SyncNowButton({ onSynced }) {
 
-  // status mirrors /api/anki-connect/status so the button can show pending work.
-  const [status, setStatus] = useState(null)
-
-  // isSyncing disables the button while POST /sync-now is in flight.
-  const [isSyncing, setIsSyncing] = useState(false)
-
-  // message gives brief feedback after a manual sync attempt.
-  const [message, setMessage] = useState('')
-
-  // messageTone maps the latest feedback to small, stable visual states.
+  const [status, setStatus]           = useState(null)
+  const [isSyncing, setIsSyncing]     = useState(false)
+  const [message, setMessage]         = useState('')
   const [messageTone, setMessageTone] = useState('neutral')
 
   useEffect(() => {
@@ -51,7 +46,6 @@ function SyncNowButton({ onSynced }) {
 
   return (
     <div className="sync-now">
-      {/* One command button: pending count is a compact badge inside the same control. */}
       <button
         type="button"
         className="sync-now__button"
@@ -59,11 +53,17 @@ function SyncNowButton({ onSynced }) {
         disabled={isSyncing}
         title={status?.error || status?.accountSyncError || undefined}
       >
-        <span>{isSyncing ? 'Syncing…' : 'Sync now'}</span>
-        {pendingCount > 0 && <span className="sync-now__count">{pendingCount}</span>}
+        <span className={isSyncing ? 'sync-now__icon sync-now__icon--spinning' : 'sync-now__icon'}>
+          <Icon name="sync" size={14} />
+        </span>
+        <span className="sync-now__label">
+          {isSyncing ? 'Syncing…' : 'Sync'}
+        </span>
+        {pendingCount > 0 && (
+          <span className="sync-now__count">{pendingCount}</span>
+        )}
       </button>
 
-      {/* Short status text stays outside the button so long errors cannot resize it. */}
       {message && (
         <span className={`sync-now__message sync-now__message--${messageTone}`}>
           {message}
@@ -81,14 +81,11 @@ function pendingWorkCount(status) {
 
 function statusMessage(status) {
   if (!status?.reachable) return 'Anki unreachable'
-
   const pendingCount = pendingWorkCount(status)
   if (pendingCount > 0) return `${pendingCount} pending`
-
   if (status.accountSyncState === 'FAILED') {
     return status.accountSyncError || 'AnkiWeb sync failed'
   }
-
   return status.accountSyncState === 'SYNCED' ? 'Up to date' : 'Local sync complete'
 }
 

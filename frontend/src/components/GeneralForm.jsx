@@ -1,55 +1,49 @@
-// GeneralForm.jsx — form for creating or editing a general card.
+// GeneralForm.jsx — form for creating or editing a general (free-form) card.
 //
-// A general card has a single field: content (free-form text).
-//
-// Props:
-//   initialValue — object pre-populated with the card's current data (or {} for create)
-//   onSubmit     — called with the assembled form data when the user clicks Save
+// Save lives in the parent page's sticky top bar; this form just exposes its
+// id via the `formId` prop so the external Save button can submit it.
 
 import { useState } from 'react'
 import TagInput from './TagInput'
 
-function GeneralForm({ initialValue = {}, onSubmit }) {
+function GeneralForm({ formId, initialValue = {}, onSubmit }) {
 
-  // content holds the text the user types in the textarea
   const [content, setContent] = useState(initialValue.content ?? '')
+  const [tags, setTags]       = useState(initialValue.tags ?? [])
 
-  // tags — array of normalised tag strings attached to this card.
-  // Pre-populated from initialValue.tags when editing an existing card.
-  const [tags, setTags] = useState(initialValue.tags ?? [])
-
-  // handleSubmit gathers the field values and passes them to the parent page.
-  // The type field tells the backend which subclass to instantiate.
   function handleSubmit(e) {
     e.preventDefault()
     onSubmit({ type: 'GENERAL', content, tags })
   }
 
   return (
-    <form className="form-stack" onSubmit={handleSubmit}>
+    <form id={formId} className="form-stack" onSubmit={handleSubmit}>
 
-      {/* Content field — required; the only field on a general card */}
-      <label className="field-label">
-        <span className="field-label__text">Content *</span>
-        {/* textarea lets the user write multi-line notes */}
-        <textarea
-          className="field-control"
-          value={content}
-          onChange={e => setContent(e.target.value)}
-          required
-          rows={6}
-        />
-      </label>
+      {/* Content — required free-form text. */}
+      <div className="form-section">
+        <label className="field-label">
+          <span className="field-label__text">Content (required)</span>
+          <textarea
+            className="field-control"
+            value={content}
+            onChange={e => setContent(e.target.value)}
+            required
+            rows={6}
+            placeholder="Enter content..."
+          />
+        </label>
+      </div>
 
-      {/* Tags — chip combobox for attaching zero or more tags to this card.
-          TagInput fetches existing suggestions on mount and lets the user create new tags. */}
-      <label className="field-label">
-        <span className="field-label__text">Tags</span>
-        <TagInput tags={tags} onChange={setTags} />
-      </label>
-
-      {/* Save button submits the form */}
-      <button className="primary-button" type="submit">Save</button>
+      {/* Tags */}
+      <div className="form-section form-section--last">
+        <label className="field-label">
+          <span className="field-label__text">Tags</span>
+          <TagInput tags={tags} onChange={setTags} />
+        </label>
+        <p className="tag-input__hint">
+          Press Enter or comma to add · Backspace to remove last
+        </p>
+      </div>
     </form>
   )
 }

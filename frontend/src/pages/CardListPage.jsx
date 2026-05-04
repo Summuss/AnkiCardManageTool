@@ -1,97 +1,145 @@
-// CardListPage.jsx — the main page that lists cards with a type filter.
+// CardListPage.jsx — main page that lists cards with a type filter and search.
 //
-// Data flow step by step:
-//   1. The page renders with filter="" (all cards) and an empty cards array.
-//   2. useEffect fires immediately after the first render and calls api.listCards().
-//   3. The API response is stored in `cards` state, triggering a re-render that shows the list.
-//   4. When the user changes the type filter dropdown, `filter` state updates.
-//   5. Because `filter` is in useEffect's dependency array, the effect re-fires automatically,
-//      fetching only the cards of the selected type.
-//   6. Clicking a card row calls handleSelectCard which navigates to /cards/:id/edit.
-//   7. Clicking "New Card" navigates to /cards/new.
+// Visual structure (post-redesign):
+//   - sticky AppHeader: brand + global card-search + sync + settings
+//   - toolbar row:      pill filters (All / Vocabulary / General) + count + New Card
+//   - card grid:        responsive auto-fill, falls back to empty-state copy
+//
+// Behaviour is unchanged from the original implementation — only the layout
+// and visual treatment have been refreshed to match the design system.
 
 import { useState, useEffect, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { listCards } from '../services/api'
 import CardList from '../components/CardList'
-import SearchBox from '../components/SearchBox'
 import SyncNowButton from '../components/SyncNowButton'
+import Icon from '../components/Icon'
+
+const TYPE_FILTERS = [
+  { value: '',           label: 'All' },
+  { value: 'VOCABULARY', label: 'Vocabulary' },
+  { value: 'GENERAL',    label: 'General' },
+]
 
 function CardListPage() {
 
-  // cards — the array of card objects currently displayed in the list
   const [cards, setCards] = useState([])
-
-  // filter — the currently selected card type string ("" = all, "VOCABULARY", "GENERAL")
   const [filter, setFilter] = useState('')
-
-  // searchTerm — the debounced search string from SearchBox; empty string means no filter.
   const [searchTerm, setSearchTerm] = useState('')
+  const [searchInput, setSearchInput] = useState('')
 
-  // useNavigate returns a function we call to change the current URL
   const navigate = useNavigate()
 
-  // handleSearch is memoised with useCallback so SearchBox's useEffect doesn't
-  // re-run on every CardListPage render due to a fresh function reference.
-  const handleSearch = useCallback(value => {
-    setSearchTerm(value)
-  }, [])
+  // Debounce the in-header search input so we only re-fetch after the user
+  // pauses typing for ~200 ms.
+  useEffect(() => {
+    const t = setTimeout(() => setSearchTerm(searchInput), 200)
+    return () => clearTimeout(t)
+  }, [searchInput])
 
   const loadCards = useCallback(() => {
     listCards(filter || undefined, searchTerm || undefined).then(setCards)
   }, [filter, searchTerm])
 
-  // Fetch (or re-fetch) the card list whenever the type filter or search term changes.
-  // Both parameters are passed to the backend; the backend applies type filter first,
-  // then substring search, so results are the logical AND of both filters.
   useEffect(() => {
     loadCards()
   }, [loadCards])
 
-  // Navigate to the edit form for the card the user clicked
   function handleSelectCard(card) {
     navigate(`/cards/${card.id}/edit`)
   }
 
   return (
-    <main className="app-page">
-      <header className="page-header">
-        <h1 className="page-title">Anki Card Manager</h1>
-        <div className="page-header__actions">
-          <SyncNowButton onSynced={loadCards} />
-          <button type="button" className="secondary-button" onClick={() => navigate('/settings')}>Settings</button>
+    <>
+      {/* Sticky top header: brand, search, sync, settings. */}
+      <header className="app-header">
+        <div className="app-header__inner">
+          <div className="app-header__brand">
+            <span className="app-header__logo">
+              <Icon name="bookOpen" size={15} color="white" />
+            </span>
+            <span className="app-header__title">Anki</span>
+          </div>
+
+          <div className="app-header__search">
+            <span className="app-header__search-icon">
+              <Icon name="search" size={15} />
+            </span>
+            <input
+              className="app-header__search-input"
+              type="search"
+              value={searchInput}
+              onChange={e => setSearchInput(e.target.value)}
+              placeholder="Search cards..."
+              aria-label="Search cards"
+            />
+          </div>
+
+          <div className="app-header__actions">
+            <SyncNowButton onSynced={loadCards} />
+            <button
+              type="button"
+              className="icon-button"
+              onClick={() => navigate('/settings')}
+              aria-label="Settings"
+            >
+              <Icon name="settings" size={16} />
+            </button>
+          </div>
         </div>
       </header>
 
-      {/* Controls row: search box + type filter + new-card button */}
+      {/* Toolbar: pill type filters, total count, New Card primary CTA. */}
       <div className="list-toolbar">
+        <div className="list-toolbar__filters" role="tablist" aria-label="Filter by card type">
+          {TYPE_FILTERS.map(t => (
+            <button
+              key={t.value}
+              type="button"
+              role="tab"
+              aria-selected={filter === t.value}
+              className={
+                filter === t.value
+                  ? 'pill-filter pill-filter--active'
+                  : 'pill-filter'
+              }
+              onClick={() => setFilter(t.value)}
+            >
+              {t.label}
+            </button>
+          ))}
+        </div>
 
-        {/* SearchBox is debounced — it calls handleSearch 200 ms after the user stops typing */}
-        <SearchBox onChange={handleSearch} />
+        <span className="list-toolbar__count">{cards.length} cards</span>
 
-        {/* Type filter — changing this triggers useEffect to re-fetch */}
-        <label className="field-label">
-          <span className="field-label__text">Type</span>
-          <select className="field-control" value={filter} onChange={e => setFilter(e.target.value)}>
-            <option value="">All</option>
-            <option value="VOCABULARY">Vocabulary</option>
-            <option value="GENERAL">General</option>
-          </select>
-        </label>
-
-        {/* Navigate to the create-new-card route */}
-        <button className="primary-button" onClick={() => navigate('/cards/new')}>New Card</button>
+        <div className="list-toolbar__spacer">
+          <button
+            type="button"
+            className="primary-button"
+            onClick={() => navigate('/cards/new')}
+          >
+            <Icon name="plus" size={15} color="white" />
+            New Card
+          </button>
+        </div>
       </div>
 
-      {/* Empty-state message — shown when the search/filter combination returns nothing (FR-022). */}
-      {cards.length === 0 ? (
-        <p className="empty-state">
-          No cards match your search.
-        </p>
-      ) : (
-        <CardList cards={cards} onSelect={handleSelectCard} />
-      )}
-    </main>
+      <main className="app-page app-page--list">
+        {cards.length === 0 ? (
+          <div className="empty-state">
+            <div style={{ marginBottom: 12 }}>
+              <Icon name="bookOpen" size={40} color="var(--color-border)" />
+            </div>
+            <p style={{ fontSize: 15, fontWeight: 500, color: 'var(--color-text-muted)', marginBottom: 6 }}>
+              No cards found
+            </p>
+            <p style={{ fontSize: 13 }}>Try adjusting your search or filters</p>
+          </div>
+        ) : (
+          <CardList cards={cards} onSelect={handleSelectCard} />
+        )}
+      </main>
+    </>
   )
 }
 

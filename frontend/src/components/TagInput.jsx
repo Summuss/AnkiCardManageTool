@@ -1,90 +1,89 @@
-// TagInput.jsx — chip/pill combobox for picking or creating tags.
+// TagInput.jsx — chip combobox for selecting / creating tags.
 //
-// Props:
-//   tags     — string[] — the currently selected tags (controlled from parent)
-//   onChange — function(newTags: string[]) — called whenever the tag list changes
-//
-// Behaviour:
-//   • On mount, fetches all existing tags from /api/tags to populate suggestions.
-//   • Typing in the text input filters suggestions by substring (case-insensitive).
-//   • Selecting a suggestion or pressing Enter adds the tag and clears the input.
-//   • When the typed value matches nothing in suggestions, an "Add '<value>'" entry
-//     appears at the bottom so the user can create a new tag inline.
-//   • Each selected tag is displayed as a removable chip with a "✕" button.
-//   • Pressing Backspace when the input is empty removes the last selected tag.
+// Visuals match the redesigned spec:
+//   • Green pill chips with ✕ remove button inside the input frame.
+//   • Suggestions dropdown attaches to the bottom of the input (no gap).
+//   • ↑/↓ navigates suggestions, Enter / `,` commits, Escape closes,
+//     Backspace on empty input pops the last chip.
 
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useMemo, useRef } from 'react'
 import { listTags } from '../services/api'
+import Icon from './Icon'
 
 function TagInput({ tags = [], onChange }) {
 
-  // inputValue — what the user has typed in the text field so far
   const [inputValue, setInputValue] = useState('')
+  const [allTags, setAllTags]       = useState([])
+  const [isOpen, setIsOpen]         = useState(false)
+  const [highlight, setHighlight]   = useState(-1)
 
-  // allTags — the full list of existing tag names fetched from the server
-  const [allTags, setAllTags] = useState([])
+  const wrapRef  = useRef(null)
+  const inputRef = useRef(null)
 
-  // isOpen — whether the suggestion dropdown is currently visible
-  const [isOpen, setIsOpen] = useState(false)
-
-  // dropdownRef is used to detect clicks outside the component to close the dropdown
-  const dropdownRef = useRef(null)
-
-  // Fetch all existing tags once on mount so the combobox can show suggestions.
   useEffect(() => {
     listTags().then(setAllTags).catch(() => {})
   }, [])
 
-  // Close the dropdown when the user clicks outside this component.
+  // Click outside closes the dropdown.
   useEffect(() => {
     function handleOutsideClick(e) {
-      if (dropdownRef.current && !dropdownRef.current.contains(e.target)) {
+      if (wrapRef.current && !wrapRef.current.contains(e.target)) {
         setIsOpen(false)
       }
     }
     document.addEventListener('mousedown', handleOutsideClick)
-    // Cleanup: remove the listener when this component unmounts.
     return () => document.removeEventListener('mousedown', handleOutsideClick)
   }, [])
 
-  // Build the filtered suggestion list from allTags.
-  // Exclude tags the user has already selected so they don't appear as duplicate options.
   const lc = inputValue.trim().toLowerCase()
-  const suggestions = allTags.filter(
-    t => !tags.includes(t) && (lc === '' || t.toLowerCase().includes(lc))
+
+  const suggestions = useMemo(
+    () => allTags.filter(t => !tags.includes(t) && (lc === '' || t.toLowerCase().includes(lc))),
+    [allTags, tags, lc],
   )
 
-  // Whether to show the "Add '<value>'" create option.
-  // Only shown when the user has typed something that doesn't exactly match an existing tag.
-  const showCreate = lc !== '' && !allTags.map(t => t.toLowerCase()).includes(lc) && !tags.map(t => t.toLowerCase()).includes(lc)
+  const showCreate =
+    lc !== '' &&
+    !allTags.map(t => t.toLowerCase()).includes(lc) &&
+    !tags.map(t => t.toLowerCase()).includes(lc)
 
-  // addTag normalises the raw string, checks it isn't already in the list, then calls onChange.
   function addTag(raw) {
     const normalised = raw.trim().toLowerCase()
     if (!normalised || tags.includes(normalised)) {
       setInputValue('')
-      setIsOpen(false)
+      setHighlight(-1)
       return
     }
     onChange([...tags, normalised])
     setInputValue('')
-    setIsOpen(false)
+    setHighlight(-1)
+    inputRef.current?.focus()
   }
 
-  // removeTag drops the tag at the given index from the selected list.
   function removeTag(index) {
     onChange(tags.filter((_, i) => i !== index))
   }
 
-  // handleKeyDown manages keyboard interactions on the text input.
   function handleKeyDown(e) {
-    if (e.key === 'Enter') {
-      // Enter adds the typed value as a new tag (even if it's not in suggestions).
+    if (e.key === 'ArrowDown') {
       e.preventDefault()
-      if (inputValue.trim()) addTag(inputValue)
-    } else if (e.key === 'Backspace' && inputValue === '') {
-      // Backspace on empty input removes the last selected tag.
-      if (tags.length > 0) onChange(tags.slice(0, -1))
+      setIsOpen(true)
+      const max = suggestions.length + (showCreate ? 1 : 0) - 1
+      setHighlight(h => Math.min(h + 1, max))
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault()
+      setHighlight(h => Math.max(h - 1, -1))
+    } else if (e.key === 'Enter' || e.key === ',') {
+      e.preventDefault()
+      if (highlight >= 0 && highlight < suggestions.length) {
+        addTag(suggestions[highlight])
+      } else if (highlight === suggestions.length && showCreate) {
+        addTag(inputValue)
+      } else if (inputValue.trim()) {
+        addTag(inputValue)
+      }
+    } else if (e.key === 'Backspace' && inputValue === '' && tags.length > 0) {
+      onChange(tags.slice(0, -1))
     } else if (e.key === 'Escape') {
       e.preventDefault()
       e.stopPropagation()
@@ -93,80 +92,90 @@ function TagInput({ tags = [], onChange }) {
   }
 
   return (
-    <div className="tag-input" ref={dropdownRef}>
-
-      {/* Chips + input field in a flex wrap container */}
+    <div
+      className={isOpen && (suggestions.length > 0 || showCreate) ? 'tag-input tag-input--open' : 'tag-input'}
+      ref={wrapRef}
+    >
       <div
         className="tag-input__box"
-        onClick={() => { setIsOpen(true) }}
+        onClick={() => {
+          setIsOpen(true)
+          inputRef.current?.focus()
+        }}
       >
-
-        {/* Render one chip per selected tag */}
         {tags.map((tag, i) => (
-          <span
-            key={tag}
-            className="tag-chip"
-          >
+          <span key={tag} className="tag-input__chip">
             {tag}
-            {/* Remove button — clicking calls removeTag for this index */}
             <button
-              className="tag-input__remove"
               type="button"
+              className="tag-input__chip-remove"
               onClick={e => { e.stopPropagation(); removeTag(i) }}
               aria-label={`Remove tag ${tag}`}
             >
-              ✕
+              ×
             </button>
           </span>
         ))}
-
-        {/* Text input for typing a new tag or filtering suggestions */}
         <input
+          ref={inputRef}
           className="tag-input__input"
           value={inputValue}
           onChange={e => {
             setInputValue(e.target.value)
             setIsOpen(true)
+            setHighlight(-1)
           }}
           onFocus={() => setIsOpen(true)}
           onKeyDown={handleKeyDown}
-          placeholder={tags.length === 0 ? 'Add tags…' : ''}
+          placeholder={tags.length === 0 ? 'Add tags...' : ''}
         />
       </div>
 
-      {/* Dropdown suggestion list — includes a close affordance even when no suggestions match. */}
-      {isOpen && (
-        <ul
-          className="tag-input__dropdown"
-        >
-          {/* Existing tag suggestions filtered by what the user has typed */}
-          {suggestions.map(tag => (
+      {/* Suggestions dropdown — shown only while focused with matches/creatable. */}
+      {isOpen && (suggestions.length > 0 || showCreate) && (
+        <ul className="tag-input__dropdown" role="listbox">
+          {suggestions.map((tag, i) => (
             <li
-              className="tag-input__option"
               key={tag}
+              role="option"
+              aria-selected={i === highlight}
+              className={
+                i === highlight
+                  ? 'tag-input__option tag-input__option--active'
+                  : 'tag-input__option'
+              }
+              onMouseEnter={() => setHighlight(i)}
               onMouseDown={e => { e.preventDefault(); addTag(tag) }}
             >
+              <Icon
+                name="tag"
+                size={12}
+                color={i === highlight ? 'var(--color-primary)' : 'var(--color-text-tertiary)'}
+              />
               {tag}
+              {lc && tag.toLowerCase().startsWith(lc) && (
+                <span style={{ marginLeft: 'auto', fontSize: 11, color: 'var(--color-text-tertiary)' }}>↵</span>
+              )}
             </li>
           ))}
-
-          {/* "Add '<value>'" entry appears when the typed value has no exact match */}
           {showCreate && (
             <li
-              className="tag-input__option tag-input__option--create"
+              role="option"
+              aria-selected={highlight === suggestions.length}
+              className={
+                highlight === suggestions.length
+                  ? 'tag-input__option tag-input__option--create tag-input__option--active'
+                  : 'tag-input__option tag-input__option--create'
+              }
+              onMouseEnter={() => setHighlight(suggestions.length)}
               onMouseDown={e => { e.preventDefault(); addTag(inputValue) }}
             >
-              Add &ldquo;{inputValue.trim()}&rdquo;
+              <Icon name="plus" size={13} color="var(--color-primary)" />
+              <span>
+                Add <strong>&ldquo;{inputValue.trim()}&rdquo;</strong>
+              </span>
             </li>
           )}
-
-          {/* Visible close option so the dropdown is dismissable without choosing a tag. */}
-          <li
-            className="tag-input__option tag-input__option--close"
-            onMouseDown={e => { e.preventDefault(); setIsOpen(false) }}
-          >
-            ✕ Close
-          </li>
         </ul>
       )}
     </div>

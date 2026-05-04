@@ -1,20 +1,22 @@
 // SettingsPage.jsx — in-app Anki Connect settings editor.
 //
-// Settings are stored by the backend in MongoDB. This page only edits URL, deck,
-// and note type names; the sync services pick up saved values on subsequent calls.
+// Wrapped in the same sticky-top-bar pattern as CardFormPage so all secondary
+// pages share a single visual frame.
 
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { getAnkiConnectSettings, saveAnkiConnectSettings } from '../services/api'
+import Icon from '../components/Icon'
+
+const FIELDS = [
+  { key: 'url',       label: 'Anki Connect URL', placeholder: 'http://localhost:8765' },
+  { key: 'deckName',  label: 'Deck name',         placeholder: 'Default' },
+  { key: 'modelName', label: 'Note type',         placeholder: 'Basic' },
+]
 
 function SettingsPage() {
 
-  // Each input is controlled so the save payload is always visible in state.
-  const [url, setUrl] = useState('')
-  const [deckName, setDeckName] = useState('')
-  const [modelName, setModelName] = useState('')
-
-  // status is a compact save/load message near the form actions.
+  const [values, setValues] = useState({ url: '', deckName: '', modelName: '' })
   const [status, setStatus] = useState('Loading…')
 
   const navigate = useNavigate()
@@ -22,22 +24,30 @@ function SettingsPage() {
   useEffect(() => {
     getAnkiConnectSettings()
       .then(settings => {
-        setUrl(settings.url ?? '')
-        setDeckName(settings.deckName ?? '')
-        setModelName(settings.modelName ?? '')
+        setValues({
+          url:       settings.url       ?? '',
+          deckName:  settings.deckName  ?? '',
+          modelName: settings.modelName ?? '',
+        })
         setStatus('')
       })
       .catch(error => setStatus(error.message || 'Failed to load settings'))
   }, [])
 
+  function setField(key, val) {
+    setValues(prev => ({ ...prev, [key]: val }))
+  }
+
   async function handleSubmit(e) {
     e.preventDefault()
     setStatus('Saving…')
     try {
-      const saved = await saveAnkiConnectSettings({ url, deckName, modelName })
-      setUrl(saved.url ?? '')
-      setDeckName(saved.deckName ?? '')
-      setModelName(saved.modelName ?? '')
+      const saved = await saveAnkiConnectSettings(values)
+      setValues({
+        url:       saved.url       ?? '',
+        deckName:  saved.deckName  ?? '',
+        modelName: saved.modelName ?? '',
+      })
       setStatus('Saved')
     } catch (error) {
       setStatus(error.message || 'Save failed')
@@ -45,35 +55,67 @@ function SettingsPage() {
   }
 
   return (
-    <main className="app-page app-page--form">
-      <header className="page-header">
-        <h1 className="page-title">Settings</h1>
-      </header>
-
-      {/* Plain controlled form; validation errors are returned by the backend. */}
-      <form className="form-stack settings-form" onSubmit={handleSubmit}>
-        <label className="field-label">
-          <span className="field-label__text">Anki Connect URL</span>
-          <input className="field-control" value={url} onChange={e => setUrl(e.target.value)} required />
-        </label>
-
-        <label className="field-label">
-          <span className="field-label__text">Deck name</span>
-          <input className="field-control" value={deckName} onChange={e => setDeckName(e.target.value)} required />
-        </label>
-
-        <label className="field-label">
-          <span className="field-label__text">Note type</span>
-          <input className="field-control" value={modelName} onChange={e => setModelName(e.target.value)} required />
-        </label>
-
-        <div className="form-actions">
-          <button className="primary-button" type="submit">Save</button>
-          <button type="button" onClick={() => navigate('/')}>Back</button>
-          {status && <span className="settings-status">{status}</span>}
+    <>
+      <div className="form-topbar">
+        <div className="form-topbar__inner">
+          <button
+            type="button"
+            className="form-topbar__back"
+            onClick={() => navigate('/')}
+          >
+            <Icon name="arrowLeft" size={15} />
+            Back
+          </button>
+          <h1 className="form-topbar__title">Settings</h1>
         </div>
-      </form>
-    </main>
+      </div>
+
+      <main className="app-page app-page--form">
+        <form onSubmit={handleSubmit}>
+          {/* All three settings live in a single rounded surface card so they
+              feel related rather than as three loose form rows. */}
+          <div className="settings-card">
+            {FIELDS.map(f => (
+              <div key={f.key} className="settings-row">
+                <label className="field-label">
+                  <span className="field-label__text">{f.label}</span>
+                  <input
+                    className="field-control"
+                    value={values[f.key]}
+                    onChange={e => setField(f.key, e.target.value)}
+                    placeholder={f.placeholder}
+                    required
+                  />
+                </label>
+              </div>
+            ))}
+          </div>
+
+          <div className="settings-actions">
+            <button type="submit" className="primary-button">
+              {status === 'Saved' ? (
+                <>
+                  <Icon name="check" size={14} color="white" />
+                  Saved
+                </>
+              ) : (
+                'Save settings'
+              )}
+            </button>
+            <button
+              type="button"
+              className="secondary-button"
+              onClick={() => navigate('/')}
+            >
+              Cancel
+            </button>
+            {status && status !== 'Saved' && (
+              <span className="settings-status">{status}</span>
+            )}
+          </div>
+        </form>
+      </main>
+    </>
   )
 }
 

@@ -1,57 +1,42 @@
-// WordSearchModal.jsx — lookup modal for Moji dictionary search and auto-fill.
+// WordSearchModal.jsx — Moji dictionary lookup modal with auto-fill.
 //
-// This is intentionally one plain functional component. State is visible in this
-// file: query/results/detail/view/status/error/pendingPick, plus refs for focus
-// and stale-response guards.
+// View modes (mirrored in `view` state):
+//   • search  — input + result list
+//   • detail  — header strip + selectable definition rows
+//   • confirm — overwrite warning when auto-fill would replace user-typed data
+//
+// Visuals follow the redesigned dictionary modal: blurred overlay, centred
+// dialog, header with bookOpen icon + 辞書検索 title, search field with leading
+// icon, scrollable body. The component still owns its search/detail/abort logic.
 
 import { useEffect, useRef, useState } from 'react'
 import { getWordDetail, searchDictionary } from '../services/api'
+import Icon from './Icon'
 
 function WordSearchModal({ onClose, onApply, formSnapshot }) {
 
-  // query — the text currently typed in the search field.
-  const [query, setQuery] = useState('')
-
-  // results — the last successful search result list from /api/dictionary/search.
-  const [results, setResults] = useState([])
-
-  // detail — the projected detail view for the selected result.
-  const [detail, setDetail] = useState(null)
-
-  // selectedResult — remembers the row clicked so detail retry knows which wordId to fetch.
+  const [query, setQuery]                   = useState('')
+  const [results, setResults]               = useState([])
+  const [detail, setDetail]                 = useState(null)
   const [selectedResult, setSelectedResult] = useState(null)
+  const [view, setView]                     = useState('search')
+  const [status, setStatus]                 = useState('idle')
+  const [errorMessage, setErrorMessage]     = useState('')
+  const [pendingPick, setPendingPick]       = useState(null)
 
-  // view — flat top-level mode switch: search list, detail, or overwrite confirm.
-  const [view, setView] = useState('search')
-
-  // status — idle/loading/ok/empty/error for the currently visible view.
-  const [status, setStatus] = useState('idle')
-
-  // errorMessage — inline error text shown only when status === 'error'.
-  const [errorMessage, setErrorMessage] = useState('')
-
-  // pendingPick — held while the confirm view asks permission to overwrite form data.
-  const [pendingPick, setPendingPick] = useState(null)
-
-  // inputRef focuses the modal search box as soon as the modal mounts.
-  const inputRef = useRef(null)
-
-  // requestIdRef tags in-flight search/detail calls so stale responses are discarded.
-  const requestIdRef = useRef(0)
-
-  // activeAbortRef cancels an older fetch when a newer search/detail request starts.
-  const activeAbortRef = useRef(null)
+  const inputRef        = useRef(null)
+  const requestIdRef    = useRef(0)
+  const activeAbortRef  = useRef(null)
 
   useEffect(() => {
     inputRef.current?.focus()
     return () => activeAbortRef.current?.abort()
   }, [])
 
-  // Debounced live search: wait 300 ms after the last keystroke before calling
-  // the backend proxy. Cleanup cancels both the timer and any in-flight fetch.
+  // Debounced live search. The cleanup cancels both the timer and any in-flight
+  // fetch so a fresh keystroke supersedes the previous request cleanly.
   useEffect(() => {
     if (view !== 'search') return undefined
-
     const trimmed = query.trim()
     if (trimmed === '') {
       requestIdRef.current += 1
@@ -61,7 +46,6 @@ function WordSearchModal({ onClose, onApply, formSnapshot }) {
       setErrorMessage('')
       return undefined
     }
-
     setStatus('loading')
     setErrorMessage('')
     const requestId = requestIdRef.current + 1
@@ -70,7 +54,6 @@ function WordSearchModal({ onClose, onApply, formSnapshot }) {
     const timer = setTimeout(() => {
       runSearch(trimmed, requestId)
     }, 300)
-
     return () => clearTimeout(timer)
   }, [query, view])
 
@@ -127,24 +110,24 @@ function WordSearchModal({ onClose, onApply, formSnapshot }) {
 
   function buildPayload(definition) {
     return {
-      spelling: detail?.spelling ?? '',
-      reading: detail?.reading ?? '',
+      spelling:    detail?.spelling ?? '',
+      reading:     detail?.reading ?? '',
       pitchAccent: detail?.pitchAccent ?? '',
-      wordClass: selectedResult?.wordClass ?? '',
-      definition: definition.text,
-      examples: definition.examples ?? [],
+      wordClass:   selectedResult?.wordClass ?? '',
+      definition:  definition.text,
+      examples:    definition.examples ?? [],
     }
   }
 
   function affectedFields(payload) {
     const snapshot = formSnapshot ?? {}
     return [
-      snapshot.spelling?.trim() && payload.spelling ? 'Spelling' : '',
-      snapshot.reading?.trim() && payload.reading ? 'Reading' : '',
+      snapshot.spelling?.trim()    && payload.spelling    ? 'Spelling'     : '',
+      snapshot.reading?.trim()     && payload.reading     ? 'Reading'      : '',
       snapshot.pitchAccent?.trim() && payload.pitchAccent ? 'Pitch accent' : '',
-      snapshot.wordClass?.trim() && payload.wordClass ? 'Word class' : '',
-      snapshot.definition?.trim() && payload.definition ? 'Definition' : '',
-      (snapshot.examples ?? []).some(example => example.trim() !== '') ? 'Examples' : '',
+      snapshot.wordClass?.trim()   && payload.wordClass   ? 'Word class'   : '',
+      snapshot.definition?.trim()  && payload.definition  ? 'Definition'   : '',
+      (snapshot.examples ?? []).some(ex => ex.trim() !== '') ? 'Examples'  : '',
     ].filter(Boolean)
   }
 
@@ -170,162 +153,189 @@ function WordSearchModal({ onClose, onApply, formSnapshot }) {
     onClose()
   }
 
+  function handleOverlayClick(e) {
+    if (e.target === e.currentTarget) handleClose()
+  }
+
   return (
-    // Modal overlay: clicking outside is intentionally not wired to close so an
-    // accidental background click cannot discard a search in progress.
-    <div className="word-search-modal__overlay" role="presentation">
-      {/* Dialog shell with aria-modal so screen readers treat it as a focused task. */}
-      <div className="word-search-modal" role="dialog" aria-modal="true" aria-label="Dictionary search">
-        {/* Header controls are available in every mode. */}
-        <div className="word-search-modal__header">
-          <h2 className="word-search-modal__title">検索</h2>
-          <button type="button" className="secondary-button" onClick={handleClose}>Close</button>
+    <div className="modal-overlay" role="presentation" onClick={handleOverlayClick}>
+      <div className="modal" role="dialog" aria-modal="true" aria-label="Dictionary search">
+
+        {/* Header — visible across all view modes. */}
+        <div className="modal__header">
+          <Icon name="bookOpen" size={18} color="var(--color-primary)" />
+          <h2 className="modal__title">辞書検索</h2>
+          <button
+            type="button"
+            className="modal__close"
+            onClick={handleClose}
+            aria-label="Close"
+          >
+            <Icon name="x" size={18} />
+          </button>
         </div>
 
-        {/* Search view: input, debounced status, and result rows. */}
+        {/* Search field — only relevant in the list view. Detail view replaces it
+            with a Back link inside the body. */}
         {view === 'search' && (
-          <div className="word-search-modal__body">
-            {/* The input updates query state immediately; useEffect handles debounce. */}
-            <input
-              ref={inputRef}
-              className="field-control word-search-modal__input"
-              type="search"
-              value={query}
-              onChange={e => setQuery(e.target.value)}
-              placeholder="Search Moji dictionary"
-              aria-label="Search Moji dictionary"
-            />
-
-            {/* Loading text appears for the current debounced request only. */}
-            {status === 'loading' && (
-              <p className="word-search-modal__state">Searching…</p>
-            )}
-
-            {/* Empty query shows no noisy text; zero-result searches do. */}
-            {status === 'empty' && (
-              <p className="word-search-modal__state">No matches found.</p>
-            )}
-
-            {/* Error state clears stale results and offers an explicit retry. */}
-            {status === 'error' && (
-              <div className="word-search-modal__error">
-                <p>{errorMessage}</p>
-                <button type="button" onClick={() => runSearch(query.trim())}>Retry</button>
-              </div>
-            )}
-
-            {/* Result rows are buttons so keyboard users can pick entries directly. */}
-            {status === 'ok' && (
-              <div className="word-search-modal__results">
-                {results.map(result => (
-                  <button
-                    key={result.wordId}
-                    type="button"
-                    className="word-search-modal__result"
-                    onClick={() => fetchDetail(result)}
-                  >
-                    <span className="word-search-modal__result-title">{result.title}</span>
-                    {result.excerpt && (
-                      <span className="word-search-modal__result-excerpt">{result.excerpt}</span>
-                    )}
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
-        )}
-
-        {/* Detail view: loading/error states plus grouped definitions and examples. */}
-        {view === 'detail' && (
-          <div className="word-search-modal__body">
-            {/* Back keeps query/results intact without re-searching. */}
-            <button type="button" className="link-button" onClick={() => setView('search')}>
-              Back to results
-            </button>
-
-            {/* Detail loading state while a selected row fetches word data. */}
-            {status === 'loading' && (
-              <p className="word-search-modal__state">Loading details…</p>
-            )}
-
-            {/* Detail error state retries the selected row, not the whole search. */}
-            {status === 'error' && (
-              <div className="word-search-modal__error">
-                <p>{errorMessage}</p>
-                {selectedResult && (
-                  <button type="button" onClick={() => fetchDetail(selectedResult)}>Retry</button>
-                )}
-              </div>
-            )}
-
-            {/* Detail content shows the source word and one selectable block per definition. */}
-            {status === 'ok' && detail && (
-              <div className="word-search-modal__detail">
-                {/* Word summary: these fields map directly into the vocabulary form. */}
-                <div className="word-search-modal__summary">
-                  <strong>{detail.spelling}</strong>
-                  {detail.reading && <span>{detail.reading}</span>}
-                  {detail.pitchAccent && <span>{detail.pitchAccent}</span>}
-                  {selectedResult?.wordClass && (
-                    <span className="word-search-modal__word-class">
-                      {selectedResult.wordClass}
-                    </span>
-                  )}
-                </div>
-
-                {/* Definitions stay grouped with their own examples so the pick is precise. */}
-                <div className="word-search-modal__definitions">
-                  {detail.definitions.length === 0 ? (
-                    <p className="word-search-modal__state">No Japanese definitions found.</p>
-                  ) : detail.definitions.map(definition => (
-                    <button
-                      key={definition.id}
-                      type="button"
-                      className="word-search-modal__definition"
-                      onClick={() => handleDefinitionPick(definition)}
-                    >
-                      <span className="word-search-modal__definition-text">{definition.text}</span>
-                      {definition.examples.length > 0 && (
-                        <span className="word-search-modal__examples">
-                          {definition.examples.map(example => (
-                            <span key={example} className="word-search-modal__example">{example}</span>
-                          ))}
-                        </span>
-                      )}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
-          </div>
-        )}
-
-        {/* Confirm view: shown only when auto-fill would replace non-empty form fields. */}
-        {view === 'confirm' && pendingPick && (
-          <div className="word-search-modal__body">
-            {/* Warning text lists exactly which fields currently contain user data. */}
-            <div className="word-search-modal__confirm">
-              <p>Auto-fill will replace these fields:</p>
-              <ul>
-                {pendingPick.fields.map(field => <li key={field}>{field}</li>)}
-              </ul>
+          <div className="modal__search">
+            <div className="modal__search-wrap">
+              <span className="modal__search-icon">
+                <Icon name="search" size={15} />
+              </span>
+              <input
+                ref={inputRef}
+                className="modal__search-input"
+                type="search"
+                value={query}
+                onChange={e => setQuery(e.target.value)}
+                placeholder="Search Moji dictionary..."
+                aria-label="Search Moji dictionary"
+              />
             </div>
+          </div>
+        )}
 
-            {/* Confirm applies the held payload; cancel returns to the same detail view. */}
-            <div className="word-search-modal__actions">
-              <button type="button" className="primary-button" onClick={() => applyPayload(pendingPick.payload)}>
-                Confirm
-              </button>
+        <div className="modal__body">
+
+          {/* Search results */}
+          {view === 'search' && (
+            <>
+              {status === 'idle' && (
+                <p className="modal__state">単語を入力して検索してください</p>
+              )}
+              {status === 'loading' && (
+                <p className="modal__state">Searching…</p>
+              )}
+              {status === 'empty' && (
+                <p className="modal__state">結果が見つかりませんでした</p>
+              )}
+              {status === 'error' && (
+                <div className="modal__error">
+                  <p>{errorMessage}</p>
+                  <button
+                    type="button"
+                    className="secondary-button"
+                    onClick={() => runSearch(query.trim())}
+                  >
+                    Retry
+                  </button>
+                </div>
+              )}
+              {status === 'ok' && results.map(result => (
+                <button
+                  key={result.wordId}
+                  type="button"
+                  className="dict-result"
+                  onClick={() => fetchDetail(result)}
+                >
+                  <span className="dict-result__head">
+                    <span className="dict-result__spelling">{result.title}</span>
+                  </span>
+                  {result.excerpt && (
+                    <span className="dict-result__excerpt">{result.excerpt}</span>
+                  )}
+                </button>
+              ))}
+            </>
+          )}
+
+          {/* Detail view */}
+          {view === 'detail' && (
+            <div className="dict-detail">
               <button
                 type="button"
-                className="secondary-button"
-                onClick={() => { setPendingPick(null); setView('detail') }}
+                className="modal__back"
+                onClick={() => setView('search')}
               >
-                Cancel
+                <Icon name="arrowLeft" size={14} />
+                検索結果に戻る
               </button>
+
+              {status === 'loading' && (
+                <p className="modal__state">Loading details…</p>
+              )}
+
+              {status === 'error' && (
+                <div className="modal__error">
+                  <p>{errorMessage}</p>
+                  {selectedResult && (
+                    <button
+                      type="button"
+                      className="secondary-button"
+                      onClick={() => fetchDetail(selectedResult)}
+                    >
+                      Retry
+                    </button>
+                  )}
+                </div>
+              )}
+
+              {status === 'ok' && detail && (
+                <>
+                  <div className="dict-detail__head">
+                    <strong>{detail.spelling}</strong>
+                    {detail.reading && (
+                      <span className="dict-detail__head-reading">{detail.reading}</span>
+                    )}
+                    {detail.pitchAccent && (
+                      <span className="dict-detail__head-pitch">{detail.pitchAccent}</span>
+                    )}
+                    {selectedResult?.wordClass && (
+                      <span className="tag-chip">{selectedResult.wordClass}</span>
+                    )}
+                  </div>
+
+                  {detail.definitions.length === 0 ? (
+                    <p className="modal__state">No Japanese definitions found.</p>
+                  ) : detail.definitions.map(def => (
+                    <button
+                      key={def.id}
+                      type="button"
+                      className="dict-definition"
+                      onClick={() => handleDefinitionPick(def)}
+                    >
+                      <span className="dict-definition__text">{def.text}</span>
+                      {def.examples.map(example => (
+                        <span key={example} className="dict-definition__example">
+                          • {example}
+                        </span>
+                      ))}
+                    </button>
+                  ))}
+                </>
+              )}
             </div>
-          </div>
-        )}
+          )}
+
+          {/* Overwrite confirm */}
+          {view === 'confirm' && pendingPick && (
+            <>
+              <div className="dict-confirm">
+                <p>Auto-fill will replace these fields:</p>
+                <ul>
+                  {pendingPick.fields.map(field => <li key={field}>{field}</li>)}
+                </ul>
+              </div>
+              <div className="dict-confirm__actions">
+                <button
+                  type="button"
+                  className="secondary-button"
+                  onClick={() => { setPendingPick(null); setView('detail') }}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  className="primary-button"
+                  onClick={() => applyPayload(pendingPick.payload)}
+                >
+                  Confirm
+                </button>
+              </div>
+            </>
+          )}
+        </div>
       </div>
     </div>
   )

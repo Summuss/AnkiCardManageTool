@@ -1,23 +1,13 @@
-// CardList.jsx — renders the full list of cards by mapping each through CardListItem.
+// CardList.jsx — renders the card grid by mapping each item through CardListItem.
 //
-// Props:
-//   cards    — array of card objects from the API
-//   onSelect — callback called with the clicked card so the parent can navigate to its edit page
+// Empty state is owned by the page (CardListPage) so the list itself stays
+// focused on rendering rows.
 
 import CardListItem from './CardListItem'
 
 function CardList({ cards, onSelect }) {
-
-  // Show an empty-state message instead of a blank space so the user knows why nothing appears.
-  if (!cards.length) {
-    return <p className="empty-state">No cards found. Click "New Card" to create one.</p>
-  }
-
   return (
-    // Wrap all rows in a container; the border-top gives the list a visual top edge.
     <div className="card-list">
-      {/* Map each card to a row component.
-          key must be unique per item so React can track additions, removals, and reorders. */}
       {cards.map(card => (
         <CardListItem
           key={card.id}
